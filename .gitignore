@@ -1,0 +1,6 @@
+# Gizli ayarlar ve yerel veri (API anahtarları, e-posta şifresi, oturumlar, yedekler)
+data/
+agent_ayar.json
+__pycache__/
+*.pyc
+*.tmp

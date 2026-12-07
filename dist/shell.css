@@ -1,0 +1,38 @@
+/* Kenar çubuğu menüleri, gruplu gezinme ve hızlı git (Ctrl+K). */
+.menu-anchor{position:relative}
+.workspace{display:flex;align-items:center;justify-content:space-between;width:100%;background:#fff;cursor:pointer;text-align:left;color:var(--ink);transition:border-color .15s,background .15s;margin-top:28px}
+.workspace:hover,.workspace[aria-expanded=true]{border-color:var(--green);background:#f6faf7}
+.workspace span{float:none}.ws-text b{display:block;font-size:12.5px}.ws-text small{color:var(--muted);font-size:10.5px}
+.ws-caret{font-size:14px;color:var(--muted);transition:transform .15s}.workspace[aria-expanded=true] .ws-caret{transform:rotate(180deg)}
+.quick{display:flex;align-items:center;justify-content:space-between;width:100%;margin:12px 0 4px;border:1px dashed var(--line);border-radius:8px;background:none;color:var(--muted);padding:9px 12px;font-size:12px;cursor:pointer}
+.quick:hover{border-color:var(--green);color:var(--green)}
+kbd{font:10px/1 inherit;background:#f0f3f1;border:1px solid var(--line);border-radius:4px;padding:3px 5px;color:var(--muted)}
+.nav-group{font-size:10px;color:#97a29d;letter-spacing:1.5px;margin:20px 12px 6px;text-transform:uppercase}
+nav button{margin:2px 0;padding:10px 14px}
+nav a.navlink{display:flex;align-items:center;gap:13px;padding:10px 14px;border-radius:7px;color:#6c7974;text-decoration:none;font-size:13px;margin:2px 0}
+nav a.navlink:hover,nav button:hover:not(.active){background:#f3f7f4}
+.popover{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:50;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 14px 40px #12302a24;padding:8px;font-size:12.5px;animation:pop .12s ease-out}
+.popover.up{top:auto;bottom:calc(100% + 8px)}
+@keyframes pop{from{opacity:0;transform:translateY(-4px)}}
+.popover .ph{padding:8px 10px 10px;border-bottom:1px solid var(--line);margin-bottom:6px}
+.popover .ph b{display:block;font-size:13px}.popover .ph small{color:var(--muted)}
+.popover .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:4px 4px 8px}
+.popover .stats div{background:#f4f8f5;border-radius:8px;padding:8px;text-align:center}.popover .stats b{display:block;font-size:16px;color:var(--green)}.popover .stats small{color:var(--muted);font-size:10px}
+.popover button,.popover a{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;padding:9px 10px;border-radius:8px;color:var(--ink);text-decoration:none;cursor:pointer;font-size:12.5px;text-align:left}
+.popover button:hover,.popover a:hover{background:#eef5f0}.popover .danger{color:#b3261e}
+.popover hr{border:0;border-top:1px solid var(--line);margin:6px 0}
+.dots{margin-left:auto;border:0;background:none;width:30px;height:30px;border-radius:8px;font-size:18px;color:var(--muted);cursor:pointer}
+.dots:hover,.dots[aria-expanded=true]{background:#eef3f0;color:var(--ink)}
+.profile #profileName{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.help{margin:18px 0}
+.palette{border:0;border-radius:14px;padding:0;width:min(560px,92vw);box-shadow:0 30px 80px #0f2e2840;margin-top:12vh}
+.palette::backdrop{background:#0f2e2840}
+.palette input{width:100%;border:0;border-bottom:1px solid var(--line);padding:16px 18px;font-size:15px;outline:none;border-radius:14px 14px 0 0}
+#paletteList{max-height:50vh;overflow:auto;padding:6px}
+#paletteList button{display:flex;gap:12px;align-items:center;width:100%;border:0;background:none;padding:10px 12px;border-radius:8px;text-align:left;font-size:13px;cursor:pointer;color:var(--ink)}
+#paletteList button small{margin-left:auto;color:var(--muted);font-size:11px}
+#paletteList button.on{background:#e9f3ee;color:var(--green)}
+.palette-hint{margin:0;padding:8px 14px;border-top:1px solid var(--line);font-size:11px;color:var(--muted)}
+@media(max-width:900px){.quick,.menu-anchor .popover{display:none}}
+nav a.navlink .symbol{width:19px;font-size:19px;display:inline-block;text-align:left}
+nav a.navlink{color:#6c7974;font-size:13px}

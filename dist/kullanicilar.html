@@ -1,0 +1,56 @@
+<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Agent | Kullanıcılar</title><link rel="stylesheet" href="giris.css?v=20261113b"><style>body{align-items:flex-start}.chips{display:flex;flex-wrap:wrap;gap:6px}.chips label{display:flex;gap:6px;align-items:center;background:var(--soft);border-radius:8px;padding:6px 10px;font-size:13px;font-weight:500}.chips input{width:auto}.acts{display:flex;gap:6px;flex-wrap:wrap}.acts .btn{padding:6px 11px;font-size:13px}</style></head><body>
+<div class="portal">
+  <div class="topbar">
+    <div class="logo"><b>A</b>AGENT · KULLANICILAR</div>
+    <div class="who"><a class="btn ghost" href="/" style="text-decoration:none">← Çalışma alanı</a></div>
+  </div>
+  <p class="alert" id="msg" role="status" hidden></p>
+
+  <div class="card">
+    <h3>Yeni hesap</h3><p class="meta">Firma, hakem, muhasebe ve onay hesapları yalnızca atandıkları başvuruları görür. Kullanıcı parolasını kendi panelinden değiştirebilir.</p>
+    <form id="createForm" novalidate>
+      <div class="row" style="margin-top:14px">
+        <label class="field">Kullanıcı adı<div class="wrap"><input id="cName" required maxlength="64" autocapitalize="none" spellcheck="false" placeholder="ornek_firma"></div></label>
+        <label class="field">Hesap türü<div class="wrap"><select id="cRole"></select></div></label>
+        <label class="field">E-posta (bildirimler için)<div class="wrap"><input id="cMail" type="email" maxlength="200" placeholder="yetkili@firma.com"></div></label>
+        <label class="field">Geçici parola<div class="wrap"><input id="cPw" required autocomplete="new-password"><button type="button" class="eye" id="gen">Üret</button></div></label>
+      </div>
+      <div id="cAppsBox"><div class="field" style="margin-bottom:6px">Atanacak başvurular</div><div class="chips" id="cApps"></div></div>
+      <div style="margin-top:16px"><button class="btn small" id="createBtn">Hesabı oluştur</button></div>
+    </form>
+  </div>
+
+  <div class="card"><h3>Hesaplar</h3><div id="users" style="overflow-x:auto;margin-top:10px"></div></div>
+</div>
+<script>
+const $=s=>document.querySelector(s);const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const SCOPED=['firm','accounting','reviewer','approver'];let token='',data={users:[],records:[],roles:{}};
+const msg=(t,k='ok')=>{const m=$('#msg');m.textContent=t;m.className='alert '+k;m.hidden=!t;if(t)scrollTo({top:0,behavior:'smooth'})};
+async function api(body,retried){if(!token){try{token=(await(await fetch('/api/status')).json()).token}catch{}}const r=await fetch('/api/users',{method:'POST',headers:{'Content-Type':'application/json','X-Agent-Token':token},body:JSON.stringify(body)});const d=await r.json();if(r.status===403&&!retried&&/yenileyip/.test(d.error||'')){token='';return api(body,true)}if(!r.ok)throw Error(d.error);return d}
+const genPw=()=>{const a='abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789!@#%*-_';const v=crypto.getRandomValues(new Uint32Array(16));return [...v].map(x=>a[x%a.length]).join('')};
+const recLabel=r=>r.name+' — '+r.project;
+const chips=(box,sel=[])=>{box.innerHTML=data.records.length?data.records.map(r=>`<label><input type="checkbox" value="${r.id}" ${sel.includes(r.id)?'checked':''}> ${esc(recLabel(r))}</label>`).join(''):'<span class="meta">Önce bir başvuru kaydı oluşturun.</span>'};
+const picked=box=>[...box.querySelectorAll('input:checked')].map(i=>Number(i.value));
+async function load(){
+  const s=await fetch('/api/status');if(!s.ok){location.replace('/');return}token=(await s.json()).token;
+  const r=await fetch('/api/users');if(!r.ok){msg((await r.json()).error,'err');$('#createForm').hidden=true;return}
+  data=await r.json();
+  if(!$('#cRole').options.length){$('#cRole').innerHTML=Object.entries(data.roles).map(([k,v])=>`<option value="${k}">${esc(v)}</option>`).join('');$('#cRole').value='firm'}
+  chips($('#cApps'));$('#cRole').onchange();
+  const byId=Object.fromEntries(data.records.map(r=>[r.id,r]));
+  $('#users').innerHTML=`<table><tr><th>Kullanıcı</th><th>Tür</th><th>E-posta</th><th>Başvurular</th><th></th></tr>${data.users.map(u=>`<tr data-u="${esc(u.username)}"><td><b>${esc(u.username)}</b></td><td><span class="badge">${esc(data.roles[u.role]||u.role)}</span></td><td>${u.email?esc(u.email):'<span class="meta">—</span>'}</td><td>${SCOPED.includes(u.role)?(u.applications.map(i=>esc(byId[i]?recLabel(byId[i]):'#'+i)).join('<br>')||'<span class="meta">Atama yok</span>'):'<span class="meta">Tüm çalışma alanı</span>'}</td><td><div class="acts">${SCOPED.includes(u.role)?'<button class="btn ghost" data-a="access">Başvurular</button>':''}<button class="btn ghost" data-a="email">E-posta</button><button class="btn ghost" data-a="reset">Parola sıfırla</button><button class="btn ghost" data-a="delete" style="color:var(--err)">Sil</button></div></td></tr>`).join('')}</table>`;
+}
+$('#cRole').onchange=()=>{$('#cAppsBox').hidden=!SCOPED.includes($('#cRole').value)};
+$('#gen').onclick=()=>{$('#cPw').value=genPw()};
+$('#createForm').onsubmit=async e=>{e.preventDefault();const role=$('#cRole').value;
+  try{await api({action:'create',username:$('#cName').value,role,password:$('#cPw').value,email:$('#cMail').value,applications:SCOPED.includes(role)?picked($('#cApps')):[]});
+    msg(`“${$('#cName').value.trim().toLowerCase()}” hesabı oluşturuldu. Geçici parolayı kullanıcıya güvenli bir yoldan iletin: ${$('#cPw').value}`);$('#cName').value='';$('#cPw').value='';$('#cMail').value='';load()}catch(err){msg(err.message,'err')}};
+$('#users').onclick=async e=>{const b=e.target.closest('[data-a]');if(!b)return;const name=b.closest('tr').dataset.u,a=b.dataset.a;
+  try{
+    if(a==='delete'){if(!confirm(`“${name}” hesabı silinsin mi? Bu işlem geri alınamaz.`))return;await api({action:'delete',username:name});msg('Hesap silindi.')}
+    if(a==='email'){const u=data.users.find(x=>x.username===name);const v=prompt(`“${name}” için e-posta adresi (boş bırakırsanız silinir):`,u.email||'');if(v===null)return;await api({action:'email',username:name,email:v});msg('E-posta adresi güncellendi.')}
+    if(a==='reset'){const pw=prompt(`“${name}” için yeni parola (en az 8 karakter):`,genPw());if(!pw)return;await api({action:'reset',username:name,password:pw});msg(`Parola sıfırlandı ve açık oturumlar kapatıldı. Yeni parola: ${pw}`)}
+    if(a==='access'){const u=data.users.find(x=>x.username===name),row=b.closest('tr'),cell=row.cells[3];if(cell.querySelector('.chips'))return;const box=document.createElement('div');box.className='chips';chips(box,u.applications);const save=document.createElement('button');save.className='btn small';save.textContent='Kaydet';save.style.marginTop='8px';save.onclick=async()=>{try{await api({action:'access',username:name,applications:picked(box)});msg('Başvuru atamaları güncellendi.');load()}catch(err){msg(err.message,'err')}};cell.replaceChildren(box,save);return}
+    load()}catch(err){msg(err.message,'err')}};
+load().catch(()=>msg('Sunucuya ulaşılamadı.','err'));
+</script></body></html>

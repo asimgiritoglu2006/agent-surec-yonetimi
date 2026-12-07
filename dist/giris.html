@@ -1,0 +1,134 @@
+<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Agent | Giriş</title><link rel="stylesheet" href="giris.css?v=20261113b"></head><body>
+
+<div class="shell" id="authView" hidden>
+  <aside class="side">
+    <div class="logo"><b>A</b>AGENT</div>
+    <h2>Başvurudan karara, <em>tek çalışma alanı.</em></h2>
+    <ol class="steps">
+      <li><i>1</i>Önbaşvuru ve tam başvuru</li><li><i>2</i>Ön inceleme</li><li><i>3</i>Hakem ve komisyon kararı</li>
+      <li><i>4</i>Tahsis ve firma kabulü</li><li><i>5</i>Aylık kontrol</li><li><i>6</i>Proje bitirme</li>
+    </ol>
+    <small>Kontrol süreçleri yönetimi</small>
+  </aside>
+
+  <section class="main">
+    <!-- Giriş -->
+    <form id="loginForm" novalidate>
+      <div class="eyebrow" id="roleEyebrow">Yönetim girişi</div>
+      <h1>Hoş geldiniz</h1>
+      <p class="lead" id="roleLead">Kontrol personeli ve sistem yöneticisi hesabınızla oturum açın.</p>
+      <div class="roles" role="group" aria-label="Giriş türü">
+        <button type="button" data-role="panel" aria-pressed="true"><span>◆</span>Yönetim</button>
+        <button type="button" data-role="firm" aria-pressed="false"><span>▣</span>Firma</button>
+        <button type="button" data-role="reviewer" aria-pressed="false"><span>✎</span>Hakem</button>
+        <button type="button" data-role="accounting" aria-pressed="false"><span>₺</span>Muhasebe</button>
+        <button type="button" data-role="approver" aria-pressed="false"><span>✓</span>Onay</button>
+      </div>
+      <p class="alert err" id="loginErr" role="alert" hidden></p>
+      <label class="field">Kullanıcı adı<div class="wrap"><input id="username" required autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="64"></div></label>
+      <label class="field">Parola<div class="wrap"><input id="password" type="password" required autocomplete="current-password" maxlength="256"><button type="button" class="eye" data-eye="password">Göster</button></div>
+        <div class="hint warn" id="caps" hidden>Caps Lock açık.</div></label>
+      <label class="hint" style="display:flex;gap:8px;align-items:center;margin:-2px 0 18px"><input type="checkbox" id="remember" style="width:auto"> Kullanıcı adımı hatırla</label>
+      <button class="btn" id="loginBtn">Giriş yap</button>
+      <p class="foot">Hesabınız yoksa Teknopark yönetici şirketinden talep edin.</p>
+    </form>
+
+    <!-- Parola değişimi -->
+    <form id="changeForm" novalidate hidden>
+      <div class="eyebrow">Güvenlik</div>
+      <h1>Parolanızı yenileyin</h1>
+      <p class="lead">Hesabınız varsayılan parolayı kullanıyor. Devam etmek için kendi parolanızı belirleyin.</p>
+      <p class="alert err" id="changeErr" role="alert" hidden></p>
+      <label class="field">Mevcut parola<div class="wrap"><input id="oldPw" type="password" required autocomplete="current-password"></div></label>
+      <label class="field">Yeni parola<div class="wrap"><input id="newPw" type="password" required autocomplete="new-password"><button type="button" class="eye" data-eye="newPw">Göster</button></div>
+        <div class="meter"><i id="meter"></i></div><div class="hint" id="meterText">Harf, rakam ve sembol karıştırmak parolayı güçlendirir.</div></label>
+      <label class="field">Yeni parola (tekrar)<div class="wrap"><input id="newPw2" type="password" required autocomplete="new-password"></div></label>
+      <button class="btn" id="changeBtn">Parolayı kaydet ve devam et</button>
+      <p class="foot"><a href="#" id="changeExit" style="color:inherit">Çıkış yap</a></p>
+    </form>
+  </section>
+</div>
+
+<!-- Firma / hakem / muhasebe / onay portalı -->
+<div class="portal" id="portalView" hidden>
+  <div class="topbar">
+    <div class="logo"><b>A</b>AGENT</div>
+    <div class="who"><span class="badge" id="whoRole"></span><b id="whoName"></b><button class="btn ghost" id="pwBtn">Parola değiştir</button><button class="btn ghost" id="logoutBtn">Çıkış</button></div>
+  </div>
+  <p class="alert" id="portalMsg" role="status" hidden></p>
+  <div id="apps"></div>
+</div>
+
+<script>
+const $=s=>document.querySelector(s);
+const STAGES=['Önbaşvuru','Tam başvuru','Ön inceleme','Hakem ve karar','Tahsis','Firma kabulü','Aylık kontrol','Proje bitirme'];
+const ROLE_TEXT={panel:['Yönetim girişi','Kontrol personeli ve sistem yöneticisi hesabınızla oturum açın.'],firm:['Firma girişi','Başvurularınızı, revizyon taleplerini ve paylaşılan belgeleri görün.'],reviewer:['Hakem girişi','Size atanan projeleri inceleyin ve görüşünüzü kaydedin.'],accounting:['Muhasebe girişi','Dönem bazlı SGK, muhtasar ve tahakkuk teslimlerini takip edin.'],approver:['Onay yetkilisi girişi','Atanan başvurular için gerekçeli onayınızı kaydedin.']};
+const ACTION={approver:'Gerekçeli onayı kaydet',reviewer:'Hakem görüşü ekle',accounting:'Muhasebe notu ekle',firm:'Yanıt gönder'};
+const post=(path,body)=>fetch(path,{method:'POST',headers:{'Content-Type':'application/json','X-Agent-Login':'1'},body:JSON.stringify(body||{})});
+const store={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch{}}};
+const el=(tag,props={},...kids)=>{const e=Object.assign(document.createElement(tag),props);e.append(...kids.filter(k=>k!=null));return e};
+const show=(box,text,kind='err')=>{box.textContent=text;box.className='alert '+kind;box.hidden=!text};
+function busy(btn,on,label){btn.disabled=on;btn.replaceChildren(on?el('span',{className:'spin'}):'',on?' Lütfen bekleyin':label)}
+let returnToPortal=false;
+
+// Rol sekmeleri (yalnızca yönlendirme metni; yetkiyi sunucudaki hesap belirler)
+document.querySelectorAll('.roles button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.roles button').forEach(x=>x.setAttribute('aria-pressed',x===b));const [t,l]=ROLE_TEXT[b.dataset.role];$('#roleEyebrow').textContent=t;$('#roleLead').textContent=l;store.set('agent-role',b.dataset.role);$('#username').focus()});
+document.querySelectorAll('[data-eye]').forEach(b=>b.onclick=()=>{const i=document.getElementById(b.dataset.eye),v=i.type==='password';i.type=v?'text':'password';b.textContent=v?'Gizle':'Göster'});
+$('#password').addEventListener('keyup',e=>{$('#caps').hidden=!(e.getModifierState&&e.getModifierState('CapsLock'))});
+
+function authView(mode){$('#portalView').hidden=true;$('#authView').hidden=false;$('#loginForm').hidden=mode!=='login';$('#changeForm').hidden=mode!=='change';(mode==='login'?($('#username').value?$('#password'):$('#username')):$('#oldPw')).focus()}
+
+$('#loginForm').onsubmit=async e=>{e.preventDefault();const err=$('#loginErr'),btn=$('#loginBtn');show(err,'');
+  if(!$('#username').value.trim()||!$('#password').value)return show(err,'Kullanıcı adı ve parolayı girin.');
+  busy(btn,true);try{const r=await post('/api/login',{username:$('#username').value,password:$('#password').value}),d=await r.json();
+    if(!r.ok)return show(err,d.error||'Giriş yapılamadı.');
+    store.set('agent-user',$('#remember').checked?$('#username').value.trim():null);
+    const old=$('#password').value;$('#password').value='';
+    if(d.must_change){$('#oldPw').value=old;authView('change');$('#newPw').focus();return}
+    d.panel?location.replace('/?t='+Date.now()):portal();
+  }catch{show(err,'Sunucuya ulaşılamadı. Agent sunucusunun çalıştığını kontrol edin.')}finally{busy(btn,false,'Giriş yap')}};
+
+function strength(p){let s=0;if(p.length>=8)s++;if(p.length>=12)s++;if(/[a-zçğıöşü]/.test(p)&&/[A-ZÇĞİÖŞÜ]/.test(p))s++;if(/\d/.test(p))s++;if(/[^\wçğıöşüÇĞİÖŞÜ]/.test(p))s++;return p.length<8?0:s}
+$('#newPw').oninput=()=>{const s=strength($('#newPw').value),m=$('#meter');m.style.width=(s*20)+'%';m.style.background=['#b3261e','#d9822b','#c9a45c','#4f9d6f','#17674e','#17674e'][s];$('#meterText').textContent=$('#newPw').value.length<8?'En az 8 karakter gerekli.':['','Zayıf','Orta','İyi','Güçlü','Çok güçlü'][s]};
+$('#changeForm').onsubmit=async e=>{e.preventDefault();const err=$('#changeErr'),btn=$('#changeBtn');show(err,'');
+  if($('#newPw').value.length<8)return show(err,'Yeni parola en az 8 karakter olmalı.');
+  if($('#newPw').value!==$('#newPw2').value)return show(err,'Yeni parolalar aynı değil.');
+  busy(btn,true);try{const r=await post('/api/change-password',{old:$('#oldPw').value,new:$('#newPw').value}),d=await r.json();
+    if(!r.ok)return show(err,d.error);
+    ['#oldPw','#newPw','#newPw2'].forEach(s=>$(s).value='');
+    d.panel?location.replace('/?t='+Date.now()):portal('Parolanız güncellendi.');
+  }catch{show(err,'Sunucuya ulaşılamadı.')}finally{busy(btn,false,'Parolayı kaydet ve devam et')}};
+const logout=async()=>{await post('/api/logout').catch(()=>{});location.replace('/?t='+Date.now())};
+let returnHome=false;$('#changeExit').onclick=e=>{e.preventDefault();returnHome?location.replace('/?t='+Date.now()):returnToPortal?portal():logout()};$('#logoutBtn').onclick=logout;
+$('#pwBtn').onclick=()=>{returnToPortal=true;$('#changeForm .lead').textContent='Yeni parolanızı belirleyin.';$('#changeExit').textContent='Vazgeç';authView('change')};
+
+async function portal(note){
+  const [me,r]=await Promise.all([fetch('/api/me').then(x=>x.json()),fetch('/api/firm')]);
+  if(!r.ok){location.replace('/?t='+Date.now());return}
+  const rows=await r.json();returnToPortal=false;
+  $('#authView').hidden=true;$('#portalView').hidden=false;$('#whoName').textContent=me.username;$('#whoRole').textContent=me.role_label;
+  show($('#portalMsg'),note||'',note?'ok':'err');
+  const box=$('#apps');box.replaceChildren();
+  if(!rows.length)box.append(el('div',{className:'card empty'},'Hesabınıza henüz atanmış başvuru yok. Yönetici şirketle iletişime geçin.'));
+  for(const row of rows){
+    const card=el('div',{className:'card'},el('h3',{textContent:row.project}),el('div',{className:'meta',textContent:[STAGES[row.stage],row.status,row.due?'Son tarih: '+row.due:''].filter(Boolean).join(' · ')}));
+    const track=el('div',{className:'track',title:STAGES[row.stage]});STAGES.forEach((_,i)=>track.append(el('i',{className:i<row.stage?'done':i===row.stage?'now':''})));card.append(track);
+    if(row.notices?.length){card.append(el('div',{className:'sec',textContent:row.role==='accounting'?'Dönem teslimleri':'Revizyon talepleri'}));const ul=el('ul',{className:'list'});for(const n of row.notices)ul.append(el('li',{className:n.resolved?'res':'',textContent:(n.resolved?'✓ Çözüldü: ':'• ')+n.text+(n.due?' · Son tarih: '+n.due:'')}));card.append(ul)}
+    if(row.shared?.length){card.append(el('div',{className:'sec',textContent:'Paylaşılan belgeler'}));for(const d of row.shared){const view=el('pre',{hidden:true}),b=el('button',{className:'btn ghost',type:'button',textContent:'📄 '+d.name});b.onclick=async()=>{if(!view.hidden){view.hidden=true;return}const res=await fetch('/api/shared-text/'+encodeURIComponent(d.id)),x=await res.json();view.textContent=res.ok?(x.text||'Bu dosyada çıkarılmış metin yok.'):x.error;view.hidden=false};card.append(el('div',{style:'margin:6px 0'},b),view)}}
+    if(row.actions?.length){card.append(el('div',{className:'sec',textContent:'Geçmiş'}));const ul=el('ul',{className:'list'});for(const x of row.actions)ul.append(el('li',{textContent:x.kind+' · '+x.username+' · '+(x.created||'').slice(0,10)+': '+x.note}));card.append(ul)}
+    const txt=el('textarea',{maxLength:2000,rows:3,placeholder:ACTION[row.role]+'…'}),msg=el('p',{className:'alert',hidden:true}),send=el('button',{className:'btn small',type:'button',textContent:ACTION[row.role]});
+    txt.setAttribute('aria-label',ACTION[row.role]);
+    send.onclick=async()=>{if(!txt.value.trim())return show(msg,'Bir not yazın.');busy(send,true);try{const res=await post('/api/role-action',{id:row.id,note:txt.value});if(res.ok)return portal('Kaydedildi.');show(msg,(await res.json()).error)}catch{show(msg,'Sunucuya ulaşılamadı.')}finally{busy(send,false,ACTION[row.role])}};
+    card.append(el('div',{className:'sec',textContent:'Yeni kayıt'}),txt,msg,el('div',{style:'margin-top:10px'},send));box.append(card)}
+}
+
+(async()=>{
+  const u=store.get('agent-user');if(u){$('#username').value=u;$('#remember').checked=true}
+  const role=store.get('agent-role');if(role&&ROLE_TEXT[role])document.querySelector(`.roles [data-role="${role}"]`)?.click();
+  try{const r=await fetch('/api/me');const me=await r.json();if(!me.logged_in)return authView('login');
+    if(me.must_change)return authView('change');
+    if(me.panel&&new URLSearchParams(location.search).has('parola')){returnHome=true;$('#changeForm .lead').textContent='Yeni parolanızı belirleyin (en az 8 karakter).';$('#changeExit').textContent='Vazgeç, çalışma alanına dön';return authView('change')}
+    me.panel?location.replace('/?t='+Date.now()):portal()}
+  catch{authView('login');show($('#loginErr'),'Sunucuya ulaşılamadı.')}
+})();
+</script></body></html>
