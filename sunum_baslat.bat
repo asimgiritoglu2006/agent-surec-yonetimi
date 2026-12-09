@@ -2,8 +2,7 @@
 rem ======================================================================
 rem  AGENT SUNUM BASLATICI
 rem  1) WampServer kapaliysa acar ve MySQL hazir olana kadar bekler
-rem  2) Kodlari Visual Studio Code'da acar
-rem  3) Agent sunucusunu baslatir, siteyi tarayicida acar (Baslat.ps1)
+rem  2) Agent sunucusunu baslatir, siteyi tarayicida acar (Baslat.ps1)
 rem ======================================================================
 chcp 65001 > nul
 title Agent Sunum Baslatici
@@ -23,10 +22,6 @@ if errorlevel 1 (
   echo [UYARI] MySQL 60 saniyede acilmadi. Wamp simgesinin yesil oldugunu kontrol edin.
 ) else (
   echo [TAMAM] MySQL calisiyor.
-)
-
-if exist "%LOCALAPPDATA%\Programs\Microsoft VS Code\Code.exe" (
-  start "" "%LOCALAPPDATA%\Programs\Microsoft VS Code\Code.exe" "%~dp0."
 )
 
 powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0Baslat.ps1"
