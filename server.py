@@ -6,8 +6,6 @@ import os
 import re
 import secrets
 import sqlite3
-import urllib.error
-import urllib.request
 import zipfile
 import threading
 import unicodedata
@@ -411,7 +409,6 @@ def ai_review(text, category, name="", raw=None, mime=None):
             raise ValueError()
         if not isinstance(result["summary"], str) or not isinstance(result["findings"], list):
             raise ValueError()
-        source = squash(text)
         for finding in result["findings"]:
             if not all(isinstance(finding.get(k), str) for k in ["title", "status", "evidence", "note"]):
                 raise ValueError()
@@ -597,7 +594,6 @@ def compare_docs(a, b):
         if not isinstance(result["summary"], str) or not isinstance(result["differences"], list):
             raise ValueError()
         result["differences"] = result["differences"][:15]
-        sa, sb = squash(a["text"]), squash(b["text"])
         for d in result["differences"]:
             string_fields(d, ["topic", "kind", "quote_a", "quote_b", "note"])
             if d["kind"] not in DIFF_KINDS:

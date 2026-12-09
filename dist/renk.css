@@ -1,0 +1,85 @@
+/* Renk dokunuşları ve düğme/form düzeni: en son yüklenir, yalnızca görünümü değiştirir. */
+:root{--c-green:#176b54;--c-teal:#1f8a8a;--c-amber:#d9962b;--c-blue:#4a72c4;--c-coral:#d8624a;--c-violet:#7357c9}
+
+/* ---- Düğmeler: aynı yükseklik, ortalı içerik ---- */
+.primary,.secondary{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:36px;line-height:1.2;white-space:nowrap}
+.primary{background:linear-gradient(135deg,#1c7a60,#145c48);box-shadow:0 2px 6px rgba(23,107,84,.25)}
+.primary:hover{box-shadow:0 4px 12px rgba(23,107,84,.32)}
+.secondary{border-color:#d3dfd8}
+.secondary:hover{border-color:var(--c-green);color:var(--c-green)}
+.btn-sm{min-height:30px}
+.dialog-actions{align-items:center}
+
+/* Satır içi araç çubukları (tatil ekleme, revizyon ekleme vb.): her şey aynı boyda */
+#holidayPanel .settings>div:first-child>*,.inline-row>*{height:38px;font-size:12px}
+.inline-row{align-items:center}
+#holidayPanel .settings>div:first-child input{padding:0 10px}
+#holidayPanel [data-hy]{width:36px;padding:0;font-size:16px}
+#holidayPanel .settings>div:first-child b{display:inline-flex;align-items:center;padding:0 4px;font-size:15px}
+#holidayPanel [data-hdel]{color:#b9806f;font-size:13px;width:28px;height:28px;border-radius:6px}
+#holidayPanel [data-hdel]:hover{background:#fbedea;color:var(--c-coral)}
+dialog input,dialog select{font-size:12px}
+dialog input:not([type=checkbox]):not([type=radio]),dialog select{min-height:38px}
+
+/* ---- E-posta ayarları formu: etiket üstte, iki sütun ---- */
+#mailForm{display:grid;grid-template-columns:1fr 1fr;gap:4px 24px;max-width:900px}
+#mailForm>label,#mailForm #mCustom label,#mTo{display:block!important}
+#mailForm label,.settings label:has(#mTo){display:flex!important;flex-direction:column;align-items:stretch!important;gap:6px;max-width:none!important;border:0!important;padding:8px 0!important;font-size:12px;font-weight:550;color:var(--ink)}
+#mailForm label input,#mailForm label select,.settings label:has(#mTo) input{width:100%!important;height:38px;margin:0}
+#mailForm>label:first-child,#mHelp,#mCustom,#mailForm .dialog-actions,#mRes{grid-column:1/-1}
+#mCustom[style*="block"]{display:grid!important;grid-template-columns:2fr 1fr 1fr;gap:0 16px}
+#mHelp{background:#eef4fb;border-left:3px solid var(--c-blue);padding:10px 12px;border-radius:6px;color:#44597f;margin:0 0 6px}
+#mailForm .dialog-actions,.settings:has(#mTo) .dialog-actions{justify-content:flex-start;margin-top:10px}
+.settings:has(#mTo) label{max-width:440px!important}
+#mRes:not(:empty),#mTestRes:not(:empty){font-size:12px;padding:8px 12px;border-radius:6px;background:#f4f7f5;color:var(--ink)}
+
+/* ---- Renk dokunuşları (ölçülü) ---- */
+.logo{background:linear-gradient(135deg,#23977a,#125a46)!important;box-shadow:0 4px 10px rgba(23,107,84,.3)}
+header{box-shadow:inset 0 -2px 0 0 transparent;border-image:linear-gradient(90deg,var(--c-green),var(--c-teal),var(--c-blue),var(--c-amber)) 1;border-bottom-width:2px}
+.eyebrow{background:linear-gradient(90deg,var(--c-green),var(--c-teal));-webkit-background-clip:text;background-clip:text;color:transparent}
+
+/* Gösterge kartları: her birine kendi rengi */
+.metric{position:relative;overflow:hidden;border-top:3px solid var(--mc,var(--c-green))}
+.metric:nth-child(1){--mc:var(--c-green)}.metric:nth-child(2){--mc:var(--c-amber)}.metric:nth-child(3){--mc:var(--c-blue)}.metric:nth-child(4){--mc:var(--c-coral)}
+.metric strong{color:var(--mc)}
+.metric:after{content:"";position:absolute;right:-30px;bottom:-30px;width:90px;height:90px;border-radius:50%;background:var(--mc);opacity:.06}
+
+/* Menü simgeleri: gruba göre renk */
+#nav .symbol{color:var(--c-green)}
+#nav [data-page=applications] .symbol,#nav [data-page=reviewers] .symbol{color:var(--c-blue)}
+#nav [data-page=companies] .symbol,#nav [data-page=monthly] .symbol{color:var(--c-amber)}
+#nav [data-page=finish] .symbol{color:var(--c-teal)}
+#nav [data-page=documents] .symbol,#nav [data-page=agent] .symbol{color:var(--c-violet)}
+#nav [data-page=reports] .symbol,#nav [data-page=settings] .symbol,#nav [data-page=connection] .symbol,#nav [data-page=mail] .symbol,#nav .navlink .symbol{color:#5d7d73}
+#nav button.active .symbol{color:var(--c-green)}
+
+/* Rozetler biraz daha canlı */
+.badge{font-weight:600}
+.badge.orange{background:#fdf0dc;color:#b7741c}
+.badge.red{background:#fde8e3;color:#bf4b33}
+.badge.blue{background:#e8eefb;color:#3f63b0}
+
+/* Panel başlıkları: ince renkli çizgi */
+.panel-head h2{display:flex;align-items:center;gap:8px}
+.panel-head h2:before{content:"";width:4px;height:14px;border-radius:2px;background:linear-gradient(var(--c-green),var(--c-teal))}
+
+/* Yaşam döngüsü daireleri */
+.stage b{background:linear-gradient(135deg,#e6f4ee,#dcefe9);box-shadow:inset 0 0 0 1px #cfe5db}
+.pchip.now{background:linear-gradient(135deg,#1c7a60,#1f8a8a)}
+
+/* Tablolar: satır üstüne gelince hafif vurgu */
+tbody tr{transition:background .15s}
+tbody tr:hover{background:#f6faf8}
+
+/* Kontrol agentı kartı */
+.agent{background:linear-gradient(160deg,#eef6f1,#eef3fb)}
+.agent-icon{background:linear-gradient(135deg,#dcefe4,#e3e9fa);color:var(--c-violet)}
+
+#toast{background:linear-gradient(135deg,#173e30,#1d5a52)}
+
+/* Kural formu: tarih kutusu taşmasın, seçim kutusu orantılı olsun */
+.settings label>input[type=date]{width:160px}
+.settings label>select{width:240px;flex:none;margin-left:16px}
+.settings label>input:not([type=checkbox]){height:36px}
+.settings>.primary,.settings p+.primary{margin-top:14px}
+#mailForm label,.settings label:has(#mTo){margin:0!important}

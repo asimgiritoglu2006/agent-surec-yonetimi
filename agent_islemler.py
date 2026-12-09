@@ -2,10 +2,7 @@
 import csv
 import io
 import json
-import os
 import re
-import smtplib
-import ssl
 from email import message_from_bytes
 from email.message import EmailMessage
 from email.policy import SMTP
