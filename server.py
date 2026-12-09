@@ -929,7 +929,7 @@ class Handler(SimpleHTTPRequestHandler):
             return self.send_json({"error":"Giriş gerekli."},403)
         if self.path=="/api/role-actions":
             with db() as con:
-                rows=con.execute("SELECT r.project,a.username,a.kind,a.note,a.created FROM role_actions a JOIN records r ON r.id=a.application_id ORDER BY a.created DESC LIMIT 250").fetchall()
+                rows=con.execute("SELECT a.application_id,r.project,a.username,a.kind,a.note,a.created FROM role_actions a JOIN records r ON r.id=a.application_id ORDER BY a.created DESC LIMIT 250").fetchall()
             return self.send_json([dict(r) for r in rows])
         if self.path == "/api/status":
             if True:

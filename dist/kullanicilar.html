@@ -1,13 +1,60 @@
-<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Agent | Kullanıcılar</title><link rel="stylesheet" href="giris.css?v=20261113b"><style>body{align-items:flex-start}.chips{display:flex;flex-wrap:wrap;gap:6px}.chips label{display:flex;gap:6px;align-items:center;background:var(--soft);border-radius:8px;padding:6px 10px;font-size:13px;font-weight:500}.chips input{width:auto}.acts{display:flex;gap:6px;flex-wrap:wrap}.acts .btn{padding:6px 11px;font-size:13px}</style></head><body>
+<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Agent | Kullanıcılar</title><link rel="stylesheet" href="giris.css?v=20261209"><style>
+body{align-items:flex-start;background:radial-gradient(900px 400px at 0% 0%,#dff0e8 0%,transparent 60%),radial-gradient(800px 400px at 100% 0%,#e3eaf8 0%,transparent 60%),#eef2ee;padding:28px 16px}
+.portal{max-width:1180px}
+:root{--r-admin:#c0392b;--r-staff:#176b54;--r-firm:#4a72c4;--r-reviewer:#7357c9;--r-accounting:#d9962b;--r-approver:#1f8a8a}
+.hero{background:linear-gradient(120deg,#0f3d33,#17674e 55%,#1f8a8a);color:#fff;border-radius:20px;padding:26px 28px;margin-bottom:18px;box-shadow:var(--shadow);position:relative;overflow:hidden}
+.hero:after{content:"";position:absolute;right:-60px;top:-80px;width:260px;height:260px;border-radius:50%;border:46px solid #ffffff12}
+.hero-top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;position:relative;z-index:1}
+.hero .logo{color:#fff}.hero .logo b{background:#fff;color:#17674e}
+.hero h1{font-size:26px;margin:18px 0 4px;position:relative;z-index:1}.hero p{margin:0;color:#cfe8df;position:relative;z-index:1}
+.hero .btn.ghost{color:#fff;border-color:#ffffff55;background:#ffffff14}
+.stats{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-top:20px;position:relative;z-index:1}
+.stat{background:#ffffff1a;border:1px solid #ffffff2e;border-radius:14px;padding:10px 12px}
+.stat b{display:block;font-size:22px}.stat small{color:#d9efe7;font-size:12px}
+.roles-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:18px}
+.rcard{background:var(--card);border-radius:16px;padding:16px 18px;box-shadow:var(--shadow);border-top:4px solid var(--rc)}
+.rcard h4{margin:0 0 6px;display:flex;align-items:center;gap:8px;font-size:15px}
+.rcard h4 i{font-style:normal;width:28px;height:28px;border-radius:9px;display:grid;place-items:center;background:color-mix(in srgb,var(--rc) 14%,white);color:var(--rc);font-size:14px}
+.rcard p{margin:0;font-size:13px;color:var(--muted);line-height:1.5}
+.rcard .where{display:inline-block;margin-top:8px;font-size:11.5px;font-weight:700;color:var(--rc);background:color-mix(in srgb,var(--rc) 10%,white);padding:3px 9px;border-radius:20px}
+.card{border-top:4px solid #17674e}.card.accounts{border-top-color:#4a72c4}
+.card h3{display:flex;align-items:center;gap:8px}
+.row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.chips label{background:#eef4f1!important;border:1px solid #d6e4dc;cursor:pointer}
+.chips label:has(input:checked){background:#dcefe6!important;border-color:#17674e;color:#0f4d3c}
+table{font-size:13.5px}th{background:#f2f6f4;padding:12px 10px}td{padding:12px 10px;vertical-align:middle}
+tbody tr:hover,table tr:hover td{background:#f8fbf9}
+.uname{display:flex;align-items:center;gap:10px}
+.av{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:12px;color:#fff;background:var(--rc);flex:none}
+.rpill{display:inline-block;border-radius:20px;padding:4px 11px;font-size:12px;font-weight:700;color:var(--rc);background:color-mix(in srgb,var(--rc) 12%,white);white-space:nowrap}
+.acts .btn{padding:6px 11px;font-size:12.5px;min-height:32px}
+.acts .btn.danger{color:var(--err);border-color:#f1c9c4}.acts .btn.danger:hover{background:#fdecea}
+.filterbar{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0 4px}
+.filterbar button{border:1px solid var(--line);background:#fff;border-radius:20px;padding:5px 12px;font:inherit;font-size:12.5px;cursor:pointer}
+.filterbar button.on{background:#17674e;color:#fff;border-color:#17674e}
+@media(max-width:900px){.stats{grid-template-columns:repeat(3,1fr)}.roles-grid{grid-template-columns:1fr 1fr}.row{grid-template-columns:1fr 1fr}}
+@media(max-width:560px){.roles-grid,.row{grid-template-columns:1fr}}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips label{display:flex;gap:6px;align-items:center;border-radius:8px;padding:6px 10px;font-size:13px;font-weight:500}.chips input{width:auto}.acts{display:flex;gap:6px;flex-wrap:wrap}</style></head><body>
 <div class="portal">
-  <div class="topbar">
-    <div class="logo"><b>A</b>AGENT · KULLANICILAR</div>
-    <div class="who"><a class="btn ghost" href="/" style="text-decoration:none">← Çalışma alanı</a></div>
+  <div class="hero">
+    <div class="hero-top"><div class="logo"><b>A</b>AGENT · YÖNETİM</div><a class="btn ghost" href="/" style="text-decoration:none">← Çalışma alanı</a></div>
+    <h1>Kullanıcılar ve yetkiler</h1><p>Hesap açın, rolleri ve başvuru atamalarını yönetin.</p>
+    <div class="stats" id="stats"></div>
   </div>
   <p class="alert" id="msg" role="status" hidden></p>
 
+  <div class="roles-grid">
+    <div class="rcard" style="--rc:var(--r-admin)"><h4><i>★</i>Sistem yöneticisi</h4><p>Her şeyi yapar; ayrıca kullanıcı açar/siler, yetki verir ve e-posta ayarlarını yönetir.</p><span class="where">Yönetim paneli · tam yetki</span></div>
+    <div class="rcard" style="--rc:var(--r-staff)"><h4><i>◆</i>Kontrol personeli</h4><p>Başvuru, belge inceleme, kontrol agentı, aşama geçişi, firmaya bildirim, rapor ve kurallar.</p><span class="where">Yönetim paneli</span></div>
+    <div class="rcard" style="--rc:var(--r-firm)"><h4><i>▣</i>Firma yetkilisi</h4><p>Kendi başvurusunun aşamasını, eksiklik bildirimlerini ve paylaşılan belgeleri görür; yanıt gönderir.</p><span class="where">Portal · Firma yanıtı</span></div>
+    <div class="rcard" style="--rc:var(--r-reviewer)"><h4><i>✎</i>Hakem</h4><p>Atandığı projeyi ve paylaşılan belgeleri inceler, hakem görüşünü yazar.</p><span class="where">Portal · Hakem görüşü</span></div>
+    <div class="rcard" style="--rc:var(--r-accounting)"><h4><i>₺</i>Muhasebe</h4><p>Aylık SGK, muhtasar ve tahakkuk teslim durumunu izler, not düşer.</p><span class="where">Portal · Muhasebe notu</span></div>
+    <div class="rcard" style="--rc:var(--r-approver)"><h4><i>✓</i>Onay yetkilisi</h4><p>Atandığı başvuru için gerekçeli onayını kaydeder.</p><span class="where">Portal · Gerekçeli onay</span></div>
+  </div>
+  <p class="meta" style="margin:-6px 0 16px;font-size:13px">Portal rollerinin yazdıkları, ilgili başvurunun penceresinde “Rol yanıtları” bölümünde görünür.</p>
+
   <div class="card">
-    <h3>Yeni hesap</h3><p class="meta">Firma, hakem, muhasebe ve onay hesapları yalnızca atandıkları başvuruları görür. Kullanıcı parolasını kendi panelinden değiştirebilir.</p>
+    <h3>＋ Yeni hesap</h3><p class="meta">Firma, hakem, muhasebe ve onay hesapları yalnızca atandıkları başvuruları görür. Kullanıcı parolasını kendi panelinden değiştirebilir.</p>
     <form id="createForm" novalidate>
       <div class="row" style="margin-top:14px">
         <label class="field">Kullanıcı adı<div class="wrap"><input id="cName" required maxlength="64" autocapitalize="none" spellcheck="false" placeholder="ornek_firma"></div></label>
@@ -20,10 +67,11 @@
     </form>
   </div>
 
-  <div class="card"><h3>Hesaplar</h3><div id="users" style="overflow-x:auto;margin-top:10px"></div></div>
+  <div class="card accounts"><h3>☺ Hesaplar</h3><div class="filterbar" id="filters"></div><div id="users" style="overflow-x:auto;margin-top:10px"></div></div>
 </div>
 <script>
 const $=s=>document.querySelector(s);const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const RC={admin:'var(--r-admin)',staff:'var(--r-staff)',firm:'var(--r-firm)',reviewer:'var(--r-reviewer)',accounting:'var(--r-accounting)',approver:'var(--r-approver)'};let roleFilter='';
 const SCOPED=['firm','accounting','reviewer','approver'];let token='',data={users:[],records:[],roles:{}};
 const msg=(t,k='ok')=>{const m=$('#msg');m.textContent=t;m.className='alert '+k;m.hidden=!t;if(t)scrollTo({top:0,behavior:'smooth'})};
 async function api(body,retried){if(!token){try{token=(await(await fetch('/api/status')).json()).token}catch{}}const r=await fetch('/api/users',{method:'POST',headers:{'Content-Type':'application/json','X-Agent-Token':token},body:JSON.stringify(body)});const d=await r.json();if(r.status===403&&!retried&&/yenileyip/.test(d.error||'')){token='';return api(body,true)}if(!r.ok)throw Error(d.error);return d}
@@ -38,7 +86,12 @@ async function load(){
   if(!$('#cRole').options.length){$('#cRole').innerHTML=Object.entries(data.roles).map(([k,v])=>`<option value="${k}">${esc(v)}</option>`).join('');$('#cRole').value='firm'}
   chips($('#cApps'));$('#cRole').onchange();
   const byId=Object.fromEntries(data.records.map(r=>[r.id,r]));
-  $('#users').innerHTML=`<table><tr><th>Kullanıcı</th><th>Tür</th><th>E-posta</th><th>Başvurular</th><th></th></tr>${data.users.map(u=>`<tr data-u="${esc(u.username)}"><td><b>${esc(u.username)}</b></td><td><span class="badge">${esc(data.roles[u.role]||u.role)}</span></td><td>${u.email?esc(u.email):'<span class="meta">—</span>'}</td><td>${SCOPED.includes(u.role)?(u.applications.map(i=>esc(byId[i]?recLabel(byId[i]):'#'+i)).join('<br>')||'<span class="meta">Atama yok</span>'):'<span class="meta">Tüm çalışma alanı</span>'}</td><td><div class="acts">${SCOPED.includes(u.role)?'<button class="btn ghost" data-a="access">Başvurular</button>':''}<button class="btn ghost" data-a="email">E-posta</button><button class="btn ghost" data-a="reset">Parola sıfırla</button><button class="btn ghost" data-a="delete" style="color:var(--err)">Sil</button></div></td></tr>`).join('')}</table>`;
+  const order=['admin','staff','firm','reviewer','accounting','approver'],count=k=>data.users.filter(u=>u.role===k).length;
+  $('#stats').innerHTML=order.map(k=>`<div class="stat"><b>${count(k)}</b><small>${esc(data.roles[k]||k)}</small></div>`).join('');
+  $('#filters').innerHTML=`<button data-f="" class="${roleFilter?'':'on'}">Tümü (${data.users.length})</button>`+order.filter(count).map(k=>`<button data-f="${k}" class="${roleFilter===k?'on':''}">${esc(data.roles[k])} (${count(k)})</button>`).join('');
+  $('#filters').onclick=e=>{const b=e.target.closest('[data-f]');if(!b)return;roleFilter=b.dataset.f;load()};
+  const list=data.users.filter(u=>!roleFilter||u.role===roleFilter);
+  $('#users').innerHTML=`<table><tr><th>Kullanıcı</th><th>Rol</th><th>E-posta</th><th>Başvurular</th><th></th></tr>${list.map(u=>`<tr data-u="${esc(u.username)}" style="--rc:${RC[u.role]||'#17674e'}"><td><div class="uname"><span class="av">${esc(u.username.slice(0,2).toUpperCase())}</span><b>${esc(u.username)}</b></div></td><td><span class="rpill">${esc(data.roles[u.role]||u.role)}</span></td><td>${u.email?esc(u.email):'<span class="meta">—</span>'}</td><td>${SCOPED.includes(u.role)?(u.applications.map(i=>esc(byId[i]?recLabel(byId[i]):'#'+i)).join('<br>')||'<span class="meta">Atama yok</span>'):'<span class="meta">Tüm çalışma alanı</span>'}</td><td><div class="acts">${SCOPED.includes(u.role)?'<button class="btn ghost" data-a="access">Başvurular</button>':''}<button class="btn ghost" data-a="email">E-posta</button><button class="btn ghost" data-a="reset">Parola sıfırla</button><button class="btn ghost danger" data-a="delete">Sil</button></div></td></tr>`).join('')||'<tr><td colspan="5" class="meta">Bu rolde hesap yok.</td></tr>'}</table>`;
 }
 $('#cRole').onchange=()=>{$('#cAppsBox').hidden=!SCOPED.includes($('#cRole').value)};
 $('#gen').onclick=()=>{$('#cPw').value=genPw()};

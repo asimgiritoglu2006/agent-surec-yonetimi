@@ -103,3 +103,15 @@ function bindSettings(){
  document.querySelectorAll('[data-cancel-pending]').forEach(a=>a.onclick=e=>{e.preventDefault();const p=(rules.pending||[])[Number(a.dataset.cancelPending)];if(!p||!confirm('Planlanan değişiklik iptal edilsin mi?'))return;rules={...rules,pending:rules.pending.filter(x=>x!==p)};ruleLog.unshift({at:new Date().toISOString(),by:'—',changes:['Planlanan değişiklik iptal edildi ('+trDate(p.from)+')']});persist();toast('İptal edildi.');render()});
  $('#backupNow').onclick=async e=>{const b=e.currentTarget;b.disabled=true;try{const r=await api('/api/backup-now',{});toast('Yedek alındı: '+r.name);loadBackups()}catch(err){toast(err.message)}finally{b.disabled=false}};
 }
+
+/* ---------- Rol yanıtları: firma/hakem/muhasebe/onay notları başvurunun kendi penceresinde ---------- */
+let roleCache=null,roleAt=0,detailId=null;
+const ROLE_COLOR={'Firma yanıtı':'#4a72c4','Hakem görüşü':'#7357c9','Muhasebe notu':'#d9962b','Onay':'#1f8a8a'};
+async function roleActions(force){if(force||!roleCache||Date.now()-roleAt>15000){roleCache=await api('/api/role-actions');roleAt=Date.now()}return roleCache}
+function roleSection(rows){
+ return `<section id="roleBox" class="role-box"><h3>Rol yanıtları <span class="badge blue">${rows.length}</span></h3>${rows.length?rows.map(x=>`<div class="role-note" style="--rc:${ROLE_COLOR[x.kind]||'#176b54'}"><div><span class="rpill">${esc(x.kind)}</span> <b>${esc(x.username)}</b> <small>${esc(new Date(x.created).toLocaleString('tr-TR'))}</small></div><p>${esc(x.note)}</p></div>`).join(''):'<p class="note">Firma, hakem, muhasebe veya onay yetkilisinden henüz yanıt yok. Hesap açmak ve başvuruya atamak için Kullanıcılar sayfasını kullanın.</p>'}</section>`}
+async function injectRoles(){const d=$('#detail');if(!d.open||detailId==null||d.querySelector('#roleBox'))return;
+ try{const rows=(await roleActions()).filter(x=>x.application_id===detailId);if(!d.querySelector('#roleBox'))d.insertAdjacentHTML('beforeend',roleSection(rows))}catch{}}
+const ekPrevDetail=detail;
+detail=function(id){detailId=id;roleCache=null;const out=ekPrevDetail.apply(this,arguments);injectRoles();return out};
+new MutationObserver(()=>injectRoles()).observe($('#detail'),{childList:true});

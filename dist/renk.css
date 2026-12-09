@@ -83,3 +83,62 @@ tbody tr:hover{background:#f6faf8}
 .settings label>input:not([type=checkbox]){height:36px}
 .settings>.primary,.settings p+.primary{margin-top:14px}
 #mailForm label,.settings label:has(#mTo){margin:0!important}
+
+/* Rol yanıtları */
+.role-box{margin-top:22px;padding-top:16px;border-top:1px solid var(--line)}
+.role-box h3{display:flex;align-items:center;gap:8px}
+.role-note{border-left:3px solid var(--rc);background:color-mix(in srgb,var(--rc) 6%,white);border-radius:8px;padding:10px 12px;margin:8px 0}
+.role-note small{color:var(--muted);font-size:10px;margin-left:6px}
+.role-note p{margin:6px 0 0;color:var(--ink);font-size:12px}
+.rpill{display:inline-block;border-radius:20px;padding:3px 9px;font-size:10px;font-weight:700;color:var(--rc);background:color-mix(in srgb,var(--rc) 14%,white)}
+
+/* ================= Kapsamlı renk (v2) ================= */
+/* Zemin: düz beyaz yerine hafif tonlu */
+body{background:radial-gradient(1100px 520px at 100% -10%,#e4ecfa 0%,transparent 60%),radial-gradient(900px 500px at 15% 0%,#dcefe6 0%,transparent 55%),linear-gradient(180deg,#f1f6f3,#f4f3fa)!important;background-attachment:fixed!important}
+header{background:linear-gradient(90deg,#ffffffd9,#f3f8f5d9)!important;backdrop-filter:blur(6px)}
+
+/* Kenar çubuğu */
+.sidebar{background:linear-gradient(180deg,#f3faf6 0%,#eef3fb 60%,#f6f1fb 100%)!important;border-right-color:#dfe8e3!important}
+.workspace,.quick{background:#ffffffb3!important}
+.nav-group{color:#6f8a80!important;font-weight:700}
+
+/* Her sekmeye kendi rengi + renkli simge zemini */
+#nav button,#nav .navlink{--nc:#176b54}
+#nav [data-page=overview]{--nc:#176b54}
+#nav [data-page=applications]{--nc:#4a72c4}
+#nav [data-page=reviewers]{--nc:#7357c9}
+#nav [data-page=companies]{--nc:#d9962b}
+#nav [data-page=monthly]{--nc:#c26a2f}
+#nav [data-page=finish]{--nc:#1f8a8a}
+#nav [data-page=documents]{--nc:#8a4fc4}
+#nav [data-page=agent]{--nc:#5b5fd6}
+#nav [data-page=reports]{--nc:#2f86c4}
+#nav [data-page=settings]{--nc:#5f6f7a}
+#nav [data-page=connection]{--nc:#c2456a}
+#nav [data-page=mail]{--nc:#d8624a}
+#nav .navlink{--nc:#b0397a}
+#nav .symbol{color:var(--nc)!important;background:color-mix(in srgb,var(--nc) 13%,white);width:28px!important;height:28px;border-radius:8px;display:inline-grid!important;place-items:center;font-size:15px!important;flex:none}
+#nav button.active,#nav button:hover,#nav .navlink:hover{background:color-mix(in srgb,var(--nc) 10%,white)!important;color:var(--nc)!important}
+#nav button.active{box-shadow:inset 3px 0 0 var(--nc)!important}
+#nav button.active .symbol{background:var(--nc);color:#fff!important}
+
+/* Sayfa başlığı */
+h1{background:linear-gradient(90deg,#123b31,#176b54 60%,#1f6f8a);-webkit-background-clip:text;background-clip:text;color:transparent}
+
+/* Paneller: başlık bölgesi hafif renkli */
+.panel{border-color:#dde7e2;box-shadow:0 1px 2px #0f2e2808,0 6px 18px #0f2e280a}
+.panel-head{background:linear-gradient(90deg,#f1f8f4,#f4f6fc)}
+th{background:linear-gradient(90deg,#eef6f2,#f0f3fb)!important;color:#5f7a70!important;font-weight:650!important}
+.metric{background:linear-gradient(160deg,#fff 55%,color-mix(in srgb,var(--mc) 7%,white))}
+
+/* Durum rozetleri ve tablo satırları */
+.company-icon{background:linear-gradient(135deg,#e3ecfb,#efe7fb)!important;color:#4a5fa8!important}
+tbody tr:nth-child(even){background:#fafcfb}
+
+/* Ayrıntı penceresi */
+dialog{background:linear-gradient(180deg,#fff 0%,#fbfdfc 100%)}
+dialog .eyebrow{color:#1f8a8a}
+
+/* Açılır menüler */
+.popover{background:linear-gradient(180deg,#fff,#f6faf8)!important}
+footer{color:#7f958c}
