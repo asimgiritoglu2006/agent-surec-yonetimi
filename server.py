@@ -457,6 +457,12 @@ def ai_review(text, category, name="", raw=None, mime=None):
 
 
 STATE_LOCK = threading.Lock()
+# Oturum açmadan sunulan dosyalar (giriş ekranı ve portal için gerekenler)
+PUBLIC_FILES = ("/giris.css", "/portal.css", "/portal.js", "/favicon.png")
+# Giriş ekranındaki sekme → izin verilen hesap rolleri (yanlış kapıdan girişi engeller)
+LOGIN_TABS = {"panel": ("staff", "admin"), "firm": ("firm",), "reviewer": ("reviewer",),
+              "accounting": ("accounting",), "approver": ("approver",)}
+TAB_NAMES = {"panel": "Yönetim", "firm": "Firma", "reviewer": "Hakem", "accounting": "Muhasebe", "approver": "Onay"}
 
 
 # Değer, verilen aralıkta bir tam sayı mı? (doğrulama yardımcısı)
@@ -936,7 +942,8 @@ class Handler(SimpleHTTPRequestHandler):
         del self.headers["If-Modified-Since"]   # 304 ile eski (giriş) sayfasının yeniden kullanılmasını engeller
         # API /favicon.ico — Sekme simgesi
         if self.path == "/favicon.ico":
-            self.send_response(204); self.end_headers(); return
+            self.path = "/favicon.png"   # tarayıcı sekmesinde Agent logosu
+            return super().do_GET()
         try:
             return self._get()
         except RuntimeError as exc:   # veritabanına ulaşılamıyor
@@ -953,7 +960,8 @@ class Handler(SimpleHTTPRequestHandler):
                 return self.send_json({"logged_in": False})
             return self.send_json({"logged_in": True, "username": user[0], "role": user[1], "role_label": auth.ROLE_LABELS.get(user[1], user[1]),
                                    "must_change": user[3], "panel": user[1] in ("staff", "admin")})
-        if self.path.split("?")[0] in ("/giris.css",):
+        # Giriş yapmadan da açılabilen dosyalar: giriş/portal görünümü ve sekme simgesi
+        if self.path.split("?")[0] in PUBLIC_FILES:
             return super().do_GET()
         if user and user[3]:   # varsayılan/zayıf parola: önce değiştirilmeli
             if self.path.startswith("/api/"):
@@ -990,6 +998,7 @@ class Handler(SimpleHTTPRequestHandler):
                 elif user[1]=="accounting":
                     item["notices"]=[{"text":str(period)+" · "+", ".join(k+(": teslim" if m.get(k) else ": eksik") for k in ("sgk","muhtasar","tahakkuk")),"due":"","resolved":False} for period,m in data.get("monthly",{}).items()]
                 else:item["notices"]=[]
+                item["name"]=data.get("name","");item["type"]=data.get("type","")
                 item["portal"]=portal.view(data,user[1],user[0])   # role özel: sorular, dönemler, hakem durumu, onaylar
                 item["shared"]=shared.get(item["id"],[])
                 item["actions"]=actions.get(item["id"],[])
@@ -1089,6 +1098,12 @@ class Handler(SimpleHTTPRequestHandler):
                 except RuntimeError as exc:return self.send_json({"error":str(exc)},503)
                 if not key:return self.send_json({"error":info},401)
                 _,user=auth.session("agent_sid="+key)
+                # Seçilen sekme hesabın rolüyle uyuşmazsa oturum açılmaz; doğru sekme söylenir
+                tab=data.get("tab")
+                if tab in LOGIN_TABS and user[1] not in LOGIN_TABS[tab]:
+                    with auth.lock:auth.sessions.pop(key,None)
+                    right=next(t for t,roles in LOGIN_TABS.items() if user[1] in roles)
+                    return self.send_json({"error":f"Bu bir {auth.ROLE_LABELS.get(user[1],user[1]).lower()} hesabı. Lütfen “{TAB_NAMES[right]}” sekmesinden giriş yapın.","tab":right},403)
                 out={"role":user[1],"role_label":auth.ROLE_LABELS.get(user[1],user[1]),"must_change":info,"panel":user[1] in ("staff","admin")}
             else:
                 with auth.lock:auth.sessions.pop(key,None)

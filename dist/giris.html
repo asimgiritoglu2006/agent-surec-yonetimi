@@ -1,8 +1,8 @@
-<!doctype html><html lang="tr"><head><meta charset="utf-8"><link rel="icon" type="image/png" href="favicon.png"><meta name="theme-color" content="#176b54"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Agent | Giriş</title><link rel="stylesheet" href="giris.css?v=20261209b"></head><body>
+<!doctype html><html lang="tr"><head><meta charset="utf-8"><link rel="icon" type="image/png" href="favicon.png"><meta name="theme-color" content="#176b54"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Agent | Giriş</title><link rel="stylesheet" href="giris.css?v=20261210"><link rel="stylesheet" href="portal.css?v=20261210"></head><body data-role="panel">
 
 <div class="shell" id="authView" hidden>
   <aside class="side">
-    <div class="logo"><b>A</b>AGENT</div>
+    <div class="logo"><img src="favicon.png" alt="">AGENT</div>
     <h2>Başvurudan karara, <em>tek çalışma alanı.</em></h2>
     <ol class="steps">
       <li><i>1</i>Önbaşvuru ve tam başvuru</li><li><i>2</i>Ön inceleme</li><li><i>3</i>Hakem ve komisyon kararı</li>
@@ -49,16 +49,10 @@
   </section>
 </div>
 
-<!-- Firma / hakem / muhasebe / onay portalı -->
-<div class="portal" id="portalView" hidden>
-  <div class="topbar">
-    <div class="logo"><b>A</b>AGENT</div>
-    <div class="who"><span class="badge" id="whoRole"></span><b id="whoName"></b><button class="btn ghost" id="pwBtn">Parola değiştir</button><button class="btn ghost" id="logoutBtn">Çıkış</button></div>
-  </div>
-  <p class="alert" id="portalMsg" role="status" hidden></p>
-  <div id="apps"></div>
-</div>
+<!-- Firma / hakem / muhasebe / onay portalı: içerik dist/portal.js tarafından çizilir -->
+<div id="portalView" hidden></div>
 
+<script src="portal.js?v=20261210"></script>
 <script>
 const $=s=>document.querySelector(s);
 const STAGES=['Önbaşvuru','Tam başvuru','Ön inceleme','Hakem ve karar','Tahsis','Firma kabulü','Aylık kontrol','Proje bitirme'];
@@ -72,16 +66,18 @@ function busy(btn,on,label){btn.disabled=on;btn.replaceChildren(on?el('span',{cl
 let returnToPortal=false;
 
 // Rol sekmeleri (yalnızca yönlendirme metni; yetkiyi sunucudaki hesap belirler)
-document.querySelectorAll('.roles button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.roles button').forEach(x=>x.setAttribute('aria-pressed',x===b));const [t,l]=ROLE_TEXT[b.dataset.role];$('#roleEyebrow').textContent=t;$('#roleLead').textContent=l;store.set('agent-role',b.dataset.role);$('#username').focus()});
+document.querySelectorAll('.roles button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.roles button').forEach(x=>x.setAttribute('aria-pressed',x===b));const [t,l]=ROLE_TEXT[b.dataset.role];$('#roleEyebrow').textContent=t;$('#roleLead').textContent=l;store.set('agent-role',b.dataset.role);document.body.dataset.role=b.dataset.role;$('#username').focus()});
+const selectedTab=()=>document.querySelector('.roles [aria-pressed="true"]')?.dataset.role||'panel';
 document.querySelectorAll('[data-eye]').forEach(b=>b.onclick=()=>{const i=document.getElementById(b.dataset.eye),v=i.type==='password';i.type=v?'text':'password';b.textContent=v?'Gizle':'Göster'});
 $('#password').addEventListener('keyup',e=>{$('#caps').hidden=!(e.getModifierState&&e.getModifierState('CapsLock'))});
 
-function authView(mode){$('#portalView').hidden=true;$('#authView').hidden=false;$('#loginForm').hidden=mode!=='login';$('#changeForm').hidden=mode!=='change';(mode==='login'?($('#username').value?$('#password'):$('#username')):$('#oldPw')).focus()}
+function authView(mode){document.body.classList.remove('portal-on');$('#portalView').hidden=true;$('#authView').hidden=false;$('#loginForm').hidden=mode!=='login';$('#changeForm').hidden=mode!=='change';(mode==='login'?($('#username').value?$('#password'):$('#username')):$('#oldPw')).focus()}
 
 $('#loginForm').onsubmit=async e=>{e.preventDefault();const err=$('#loginErr'),btn=$('#loginBtn');show(err,'');
   if(!$('#username').value.trim()||!$('#password').value)return show(err,'Kullanıcı adı ve parolayı girin.');
-  busy(btn,true);try{const r=await post('/api/login',{username:$('#username').value,password:$('#password').value}),d=await r.json();
-    if(!r.ok)return show(err,d.error||'Giriş yapılamadı.');
+  busy(btn,true);try{const r=await post('/api/login',{username:$('#username').value,password:$('#password').value,tab:selectedTab()}),d=await r.json();
+    // Yanlış sekmeden giriş: sunucu doğru sekmeyi söyler, o sekme seçilir
+    if(!r.ok){if(d.tab)document.querySelector(`.roles [data-role="${d.tab}"]`)?.click();return show(err,d.error||'Giriş yapılamadı.')}
     store.set('agent-user',$('#remember').checked?$('#username').value.trim():null);
     const old=$('#password').value;$('#password').value='';
     if(d.must_change){$('#oldPw').value=old;authView('change');$('#newPw').focus();return}
@@ -99,87 +95,11 @@ $('#changeForm').onsubmit=async e=>{e.preventDefault();const err=$('#changeErr')
     d.panel?location.replace('/?t='+Date.now()):portal('Parolanız güncellendi.');
   }catch{show(err,'Sunucuya ulaşılamadı.')}finally{busy(btn,false,'Parolayı kaydet ve devam et')}};
 const logout=async()=>{await post('/api/logout').catch(()=>{});location.replace('/?t='+Date.now())};
-let returnHome=false;$('#changeExit').onclick=e=>{e.preventDefault();returnHome?location.replace('/?t='+Date.now()):returnToPortal?portal():logout()};$('#logoutBtn').onclick=logout;
-$('#pwBtn').onclick=()=>{returnToPortal=true;$('#changeForm .lead').textContent='Yeni parolanızı belirleyin.';$('#changeExit').textContent='Vazgeç';authView('change')};
+let returnHome=false;$('#changeExit').onclick=e=>{e.preventDefault();returnHome?location.replace('/?t='+Date.now()):returnToPortal?portal():logout()};
+// Portaldan parola değiştirme (portal.js'deki düğme çağırır)
+function openPwChange(){returnToPortal=true;document.body.classList.remove('portal-on');$('#changeForm .lead').textContent='Yeni parolanızı belirleyin.';$('#changeExit').textContent='Vazgeç';authView('change')}
 
 
-/* ===== Rol araçları: her rol kendi işini yapar (sunucuda portal.py) =====
-   Firma: eksik belgeyi yeniden teslim, hakem sorusuna cevap, aylık teslim / "hareketim yok" beyanı
-   Hakem: kabul/ret, firmaya soru, süre uzatma talebi, karar + puan + rapor dosyası
-   Muhasebe: muhtasar, SGK, tahakkuk evrakını dönem bazında yükleme
-   Onay yetkilisi: komisyon kararı ve destekli proje istisnası için gerekçeli onay/ret */
-const fileB64=f=>new Promise((ok,no)=>{const rd=new FileReader();rd.onload=()=>ok(String(rd.result).split(',')[1]);rd.onerror=no;rd.readAsDataURL(f)});
-const thisMonth=()=>new Date().toISOString().slice(0,7);
-async function act(row,body,btn,label,out){busy(btn,true);show(out,'');try{const res=await post('/api/portal',{id:row.id,...body}),d=await res.json();if(!res.ok)return show(out,d.error||'İşlem yapılamadı.');portal(d.message)}catch{show(out,'Sunucuya ulaşılamadı.')}finally{busy(btn,false,label)}}
-function box(title,...kids){return el('div',{className:'tool'},el('div',{className:'sec',textContent:title}),...kids)}
-function button(label,fn,ghost){const b=el('button',{className:'btn small'+(ghost?' ghost':''),type:'button',textContent:label});b.onclick=()=>fn(b);return b}
-function field(label,input){return el('label',{className:'mini'},label,input)}
-function roleTools(row,card){const P=row.portal||{},out=el('p',{className:'alert',hidden:true});
-  if(row.role==='firm'){
-    const open=(P.revisions||[]).filter(v=>!v.resolved);
-    if(open.length){const sel=el('select');open.forEach(v=>sel.append(el('option',{value:v.id,textContent:v.text+(v.resubmitted?' (yüklendi)':'')})));
-      const cat=el('select');[['company','Firma bilgileri'],['project','Proje başvurusu'],['cv','Personel özgeçmişi'],['monthly','Aylık faaliyet raporu']].forEach(([k,t])=>cat.append(el('option',{value:k,textContent:t})));
-      const f=el('input',{type:'file',accept:'.pdf,.docx,.txt,.png,.jpg,.jpeg,.webp'});
-      card.append(box('Eksik belgeyi yeniden teslim et (TLP-03)',field('Eksiklik',sel),field('Belge türü',cat),field('Dosya',f),
-        button('Belgeyi yükle',async b=>{if(!f.files[0])return show(out,'Dosya seçin.');act(row,{action:'resubmit',rid:sel.value,category:cat.value,name:f.files[0].name,data:await fileB64(f.files[0])},b,'Belgeyi yükle',out)})))}
-    for(const q of (P.qa||[]).filter(q=>!q.answer)){const t=el('textarea',{rows:2,maxLength:2000,placeholder:'Cevabınız…'});
-      card.append(box('Hakem sorusu (TLP-06)',el('p',{className:'q',textContent:q.question}),t,button('Cevapla',b=>{if(!t.value.trim())return show(out,'Cevap yazın.');act(row,{action:'answer',qid:q.id,answer:t.value},b,'Cevapla',out)})))}
-    if(row.stage>=6||Object.keys(P.months||{}).length){const per=el('input',{type:'month',value:thisMonth()}),checks=Object.entries(P.items||{}).map(([k,t])=>{const c=el('input',{type:'checkbox',value:k});return [k,c,el('label',{className:'chk'},c,' '+t)]});
-      const f=el('input',{type:'file',accept:'.pdf,.docx,.txt'}),na=el('input',{type:'checkbox'});
-      card.append(box('Aylık görevler (TLP-14, 15, 17, 18)',field('Dönem',per),...checks.map(x=>x[2]),field('Faaliyet raporu dosyası (isteğe bağlı)',f),el('label',{className:'chk'},na,' Bu dönemde hareketim yok'),
-        button('Teslim et',async b=>{const body={action:'monthly',period:per.value,noActivity:na.checked};checks.forEach(([k,c])=>body[k]=c.checked);if(f.files[0]){body.name=f.files[0].name;body.data=await fileB64(f.files[0])}act(row,body,b,'Teslim et',out)})))}
-  }
-  if(row.role==='reviewer'){const me=P.me;
-    if(!me)card.append(box('Hakemlik',el('p',{className:'meta',textContent:'Hesabınız henüz bu başvurudaki hakem kaydına bağlanmadı. Yönetici şirket bağladığında buradan rapor gönderebilirsiniz.'})));
-    else{card.append(el('p',{className:'pill',textContent:`Durum: ${me.state}`+(me.evalDue?` · Değerlendirme son tarihi: ${me.evalDue}`:me.acceptDue?` · Kabul son tarihi: ${me.acceptDue}`:'')+(me.opinion?` · Gönderilen görüş: ${me.opinion} (${me.score})`:'')}));
-      if(me.state==='Atandı'){const why=el('input',{placeholder:'Ret gerekçesi (reddederseniz)',maxLength:1000});
-        card.append(box('Hakemlik daveti (TLP-07)',button('Kabul ediyorum',b=>act(row,{action:'accept'},b,'Kabul ediyorum',out)),' ',why,button('Reddet',b=>{if(!why.value.trim())return show(out,'Ret gerekçesi yazın.');act(row,{action:'decline',note:why.value},b,'Reddet',out)},true)))}
-      if(me.state!=='Reddetti'){
-        const op=el('select');['Olumlu','Olumsuz','Revizyon gerekli'].forEach(o=>op.append(el('option',{textContent:o})));
-        const sc=el('input',{type:'number',min:0,max:100,value:70}),cm=el('textarea',{rows:3,maxLength:3000,placeholder:'Değerlendirme özeti ve gerekçe'}),f=el('input',{type:'file',accept:'.pdf,.docx'});
-        card.append(box('Hakem raporu gönder (TLP-08, 21)',field('Görüş',op),field('Puan (0-100)',sc),cm,field('İmzalı rapor (PDF/Word)',f),
-          button('Raporu gönder',async b=>{if(!f.files[0])return show(out,'Rapor dosyasını seçin.');if(!cm.value.trim())return show(out,'Gerekçe yazın.');act(row,{action:'report',opinion:op.value,score:sc.value,note:cm.value,name:f.files[0].name,data:await fileB64(f.files[0])},b,'Raporu gönder',out)})));
-        const q=el('textarea',{rows:2,maxLength:2000,placeholder:'Firmaya sorunuz…'});
-        card.append(box('Firmaya soru sor (TLP-06)',q,button('Soruyu gönder',b=>{if(!q.value.trim())return show(out,'Soru yazın.');act(row,{action:'question',note:q.value},b,'Soruyu gönder',out)})));
-        const dy=el('input',{type:'number',min:1,max:30,value:5}),rs=el('input',{maxLength:1000,placeholder:'Gerekçe'});
-        card.append(box('Süre uzatma talebi (TLP-07)',field('Gün',dy),rs,button('Talep et',b=>{if(!rs.value.trim())return show(out,'Gerekçe yazın.');act(row,{action:'extension',days:dy.value,note:rs.value},b,'Talep et',out)},true)))}
-      if((P.qa||[]).length){const ul=el('ul',{className:'list'});P.qa.forEach(q=>ul.append(el('li',{textContent:'S: '+q.question+(q.answer?'  —  C: '+q.answer:'  —  (cevap bekleniyor)')})));card.append(box('Sorular ve cevaplar',ul))}}
-  }
-  if(row.role==='accounting'){const per=el('input',{type:'month',value:thisMonth()}),it=el('select');Object.entries(P.items||{muhtasar:'Muhtasar beyanname',sgk:'SGK hizmet listesi',tahakkuk:'Tahakkuk fişi'}).forEach(([k,t])=>it.append(el('option',{value:k,textContent:t})));
-    const f=el('input',{type:'file',accept:'.pdf,.docx,.txt,.png,.jpg,.jpeg'});
-    const st=Object.entries(P.months||{}).sort().reverse().slice(0,6).map(([p,m])=>el('li',{textContent:`${p}: `+Object.entries(P.items||{}).map(([k,t])=>t+(m[k]?' ✓':' ✗')).join(' · ')+(m.locked?' (kilitli)':'')}));
-    card.append(box('Muhasebe evrakı yükle (TLP-19)',field('Dönem',per),field('Evrak',it),field('Dosya',f),
-      button('Yükle ve teslim et',async b=>{if(!f.files[0])return show(out,'Dosya seçin.');act(row,{action:'monthly_docs',period:per.value,item:it.value,name:f.files[0].name,data:await fileB64(f.files[0])},b,'Yükle ve teslim et',out)})),st.length?el('ul',{className:'list'},...st):null)}
-  if(row.role==='approver'){const A=P.approvals||{};
-    const rv=(P.reviews||[]).map(x=>el('li',{textContent:`${x.name} (${x.kind}): ${x.state}${x.opinion?` · ${x.opinion}, ${x.score} puan`:''}${x.signed?' · imzalı':''}`}));
-    if(rv.length)card.append(box('Hakem değerlendirmeleri',el('ul',{className:'list'},...rv)));
-    card.append(el('p',{className:'pill',textContent:'Komisyon kararı: '+(P.decision||'henüz verilmedi')+(P.decisionNote?' — '+P.decisionNote:'')}));
-    const tg=el('select');tg.append(el('option',{value:'decision',textContent:'Komisyon kararı'}));if(P.exception)tg.append(el('option',{value:'exception',textContent:'Destekli proje istisnası (TLP-10)'}));
-    const nt=el('textarea',{rows:2,maxLength:2000,placeholder:'Gerekçe (zorunlu)'});
-    const done=Object.entries(A).map(([k,v])=>el('li',{textContent:`${k==='decision'?'Komisyon kararı':'Destekli proje istisnası'}: ${v.result} · ${v.note}`}));
-    card.append(box('Gerekçeli onay (TLP-10, 24)',field('Konu',tg),nt,button('Onaylıyorum',b=>{if(!nt.value.trim())return show(out,'Gerekçe yazın.');act(row,{action:'approve',target:tg.value,result:'Onaylandı',note:nt.value},b,'Onaylıyorum',out)}),' ',button('Reddediyorum',b=>{if(!nt.value.trim())return show(out,'Gerekçe yazın.');act(row,{action:'approve',target:tg.value,result:'Reddedildi',note:nt.value},b,'Reddediyorum',out)},true),done.length?el('ul',{className:'list'},...done):null))}
-  card.append(out)}
-
-async function portal(note){
-  const [me,r]=await Promise.all([fetch('/api/me').then(x=>x.json()),fetch('/api/firm')]);
-  if(!r.ok){location.replace('/?t='+Date.now());return}
-  const rows=await r.json();returnToPortal=false;
-  $('#authView').hidden=true;$('#portalView').hidden=false;$('#whoName').textContent=me.username;$('#whoRole').textContent=me.role_label;
-  show($('#portalMsg'),note||'',note?'ok':'err');
-  const box=$('#apps');box.replaceChildren();
-  if(!rows.length)box.append(el('div',{className:'card empty'},'Hesabınıza henüz atanmış başvuru yok. Yönetici şirketle iletişime geçin.'));
-  for(const row of rows){
-    const card=el('div',{className:'card'},el('h3',{textContent:row.project}),el('div',{className:'meta',textContent:[STAGES[row.stage],row.status,row.due?'Son tarih: '+row.due:''].filter(Boolean).join(' · ')}));
-    const track=el('div',{className:'track',title:STAGES[row.stage]});STAGES.forEach((_,i)=>track.append(el('i',{className:i<row.stage?'done':i===row.stage?'now':''})));card.append(track);
-    if(row.notices?.length){card.append(el('div',{className:'sec',textContent:row.role==='accounting'?'Dönem teslimleri':'Revizyon talepleri'}));const ul=el('ul',{className:'list'});for(const n of row.notices)ul.append(el('li',{className:n.resolved?'res':'',textContent:(n.resolved?'✓ Çözüldü: ':'• ')+n.text+(n.due?' · Son tarih: '+n.due:'')}));card.append(ul)}
-    if(row.shared?.length){card.append(el('div',{className:'sec',textContent:'Paylaşılan belgeler'}));for(const d of row.shared){const view=el('pre',{hidden:true}),b=el('button',{className:'btn ghost',type:'button',textContent:'📄 '+d.name});b.onclick=async()=>{if(!view.hidden){view.hidden=true;return}const res=await fetch('/api/shared-text/'+encodeURIComponent(d.id)),x=await res.json();view.textContent=res.ok?(x.text||'Bu dosyada çıkarılmış metin yok.'):x.error;view.hidden=false};card.append(el('div',{style:'margin:6px 0'},b),view)}}
-    if(row.actions?.length){card.append(el('div',{className:'sec',textContent:'Geçmiş'}));const ul=el('ul',{className:'list'});for(const x of row.actions)ul.append(el('li',{textContent:x.kind+' · '+x.username+' · '+(x.created||'').slice(0,10)+': '+x.note}));card.append(ul)}
-    const txt=el('textarea',{maxLength:2000,rows:3,placeholder:ACTION[row.role]+'…'}),msg=el('p',{className:'alert',hidden:true}),send=el('button',{className:'btn small',type:'button',textContent:ACTION[row.role]});
-    txt.setAttribute('aria-label',ACTION[row.role]);
-    send.onclick=async()=>{if(!txt.value.trim())return show(msg,'Bir not yazın.');busy(send,true);try{const res=await post('/api/role-action',{id:row.id,note:txt.value});if(res.ok)return portal('Kaydedildi.');show(msg,(await res.json()).error)}catch{show(msg,'Sunucuya ulaşılamadı.')}finally{busy(send,false,ACTION[row.role])}};
-    roleTools(row,card);
-    card.append(el('div',{className:'sec',textContent:'Not / yanıt'}),txt,msg,el('div',{style:'margin-top:10px'},send));box.append(card)}
-}
 
 (async()=>{
   const u=store.get('agent-user');if(u){$('#username').value=u;$('#remember').checked=true}

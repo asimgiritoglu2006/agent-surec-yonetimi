@@ -23,6 +23,8 @@ Gereksinim: Python 3.11+ (`python -m pip install -r requirements.txt`).
 | Onay yetkilisi | Portal | Komisyon kararı ve destekli proje istisnası için gerekçeli onay/ret (TLP-10/24) |
 
   Portal işlemleri başvuru verisine yazılır ve paneldeki aşama şartlarına yansır (ör. başvuruya onay yetkilisi atanmışsa komisyon kararı onaysız ilerlemez; hakem raporu gelince "Tüm hakem raporları geldi" şartı işlenir). Hakem hesabı, başvuru penceresindeki hakem satırında "Portal hesabı" seçilerek bağlanır.
+- Giriş ekranındaki sekme (Yönetim, Firma, Hakem, Muhasebe, Onay) hesabın rolüyle eşleşmelidir; yanlış sekmeden girilirse doğru sekme söylenir ve oturum açılmaz.
+- Portal rolleri kendi renginde bir panel görür: özet sayılar, “Yapılacaklar” listesi ve başvuru başına sekmeler (`dist/portal.js`, `dist/portal.css`).
 - Hesaplar uygulamada **Kullanıcılar** sayfasından (sistem yöneticisi) veya `python hesap_olustur.py` ile açılır.
 - Aynı kullanıcı adına 5 dakikada 8 hatalı deneme o hesabı kısa süre kilitler. Oturum 8 saat sürer.
 
@@ -84,7 +86,8 @@ Visual Studio Code'da **Dosya → Klasör Aç** ile `Agent Projesi` klasörünü
 | `rules.py` | Yapay zekânın kontrol maddeleri (kodu bilmeden düzenlenebilir) |
 | `dist/index.html` | Yönetim paneli; scriptler sırayla: `app` → `process` → `documents` → `agent` → `docview` → `demo` → `polish` → `rapor` → `shell` → `ekler` |
 | `dist/process.js` | Süreç motoru: 8 aşama, şartlar, süreler, hakem, tahsis, aylık kontrol, bitirme |
-| `dist/giris.html` | Giriş ekranı ve portal (rol araçları) |
+| `dist/giris.html` | Giriş ekranı (sekme–rol kontrolü) |
+| `dist/portal.js`, `portal.css` | Firma, hakem, muhasebe ve onay panelleri |
 | `dist/kullanicilar.html` | Kullanıcılar ve yetkiler |
 | `dist/style.css`, `shell.css`, `renk.css` | Görünüm; `renk.css` renk teması (silinirse sade görünüme döner) |
 
