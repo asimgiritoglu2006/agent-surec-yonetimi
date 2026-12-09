@@ -102,6 +102,7 @@ def notice(r, recipient):
     """Açık revizyon maddelerini içeren, gönderilmemiş (X-Unsent) EML taslağı."""
     if not EMAIL_RE.fullmatch(recipient):
         raise ValueError("Geçerli bir alıcı adresi girin.")
+    # YYYY-AA-GG tarihini GG.AA.YYYY biçimine çevirir.
     def tr_date(v):
         m = re.fullmatch(r'(\d{4})-(\d{2})-(\d{2})', str(v or ''))
         return f'{m[3]}.{m[2]}.{m[1]}' if m else (v or 'Belirlenmedi')

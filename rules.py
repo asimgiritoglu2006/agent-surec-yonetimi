@@ -35,6 +35,18 @@ REQUIREMENTS = {
         ("Personel bilgileri", "Çalışan personel bilgisi veya sayısı verilmiş mi?"),
         ("Süre bilgileri", "Çalışma süresi (saat/gün) bilgisi var mı?"),
     ],
+    # Hakem portalından yüklenen değerlendirme raporu (TLP-08, TLP-21)
+    "review": [
+        ("Değerlendirilen proje", "Raporda değerlendirilen projenin adı veya firması yazılmış mı?"),
+        ("Hakem görüşü", "Hakemin olumlu/olumsuz görüşü ve gerekçesi yazılmış mı?"),
+        ("İmza ve tarih", "Raporda hakemin adı, imzası veya tarih bilgisi var mı?"),
+    ],
+    # Muhasebe portalından yüklenen evrak (TLP-19)
+    "accounting": [
+        ("Dönem", "Evrakın ait olduğu ay/dönem yazılmış mı?"),
+        ("Firma", "Firma unvanı veya vergi numarası var mı?"),
+        ("Tutar veya liste", "Beyan tutarı, prim tutarı veya personel listesi yer alıyor mu?"),
+    ],
 }
 
 
@@ -44,6 +56,8 @@ CATEGORY_LABELS = {
     "cv": "Personel özgeçmişi",
     "company": "Firma bilgileri",
     "monthly": "Aylık faaliyet raporu",
+    "review": "Hakem raporu",
+    "accounting": "Muhasebe evrakı",
 }
 
 # Başvuru aşamasında bir firmadan beklenen belge türleri (agent, eksik olanları kod ile tespit eder).

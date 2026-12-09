@@ -4,6 +4,7 @@ let me={username:'',role:'',role_label:''};
 const NAV_GROUPS=[['Genel',['overview']],['Süreçler',['applications','reviewers','companies','monthly','finish']],['Belge ve agent',['documents','agent']],['Yönetim',['reports','settings','connection','mail']]];
 const go=id=>{page=id;query='';filter='all';closeMenus();render();window.scrollTo({top:0})};
 
+// Gruplu sol menü (Genel, Süreçler, Belge ve agent, Yönetim).
 nav=function(){
   const byId=Object.fromEntries(menus.map(m=>[m[0],m])),used=new Set();
   let html='';
@@ -22,6 +23,7 @@ nav=function(){
 
 /* Açılır menüler */
 function closeMenus(){for(const [btn,menu] of [['#workspaceBtn','#workspaceMenu'],['#profileBtn','#profileMenu']]){$(menu).hidden=true;$(btn).setAttribute('aria-expanded','false')}}
+// Menüyü açar/kapatır.
 function toggle(btn,menu,build){const open=$(menu).hidden;closeMenus();if(!open)return;$(menu).innerHTML=build();$(menu).hidden=false;$(btn).setAttribute('aria-expanded','true');
   $(menu).querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
   $(menu).querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>{closeMenus();ACTIONS[b.dataset.act]()})}
@@ -31,6 +33,7 @@ const ACTIONS={
   password:()=>location.assign('giris.html?parola=1'),
   palette:()=>openPalette(),
 };
+// "Yönetici şirket" menüsü: özet sayılar ve kısayollar.
 function workspaceMenu(){
   const late=records.filter(r=>r.status==='Gecikmiş').length,open=records.filter(r=>r.status!=='Kontrol tamamlandı').length;
   return `<div class="ph"><b>Yönetici şirket</b><small>Agent · ${esc(typeof dbLabel==='string'?dbLabel:'')}</small></div>
@@ -40,6 +43,7 @@ function workspaceMenu(){
   <button data-go="documents">▧ Belge yükle / incele</button>
   <button data-go="reports">⇩ Rapor ve Excel</button>
   <hr><button data-go="settings">⚙ Kural ve süre ayarları</button>${me.role==='admin'?'<a href="kullanicilar.html">☺ Kullanıcılar ve yetkiler</a>':''}`}
+// Profil menüsü: parola, kullanıcılar, çıkış.
 function profileMenu(){
   return `<div class="ph"><b>${esc(me.username||'—')}</b><small>${esc(me.role_label||'')}</small></div>
   <button data-act="password">🔑 Parola değiştir</button>
@@ -55,7 +59,9 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')closeMenus();if((e.c
 
 /* Hızlı git */
 let palItems=[],palIndex=0;
+// Ctrl+K hızlı git penceresi.
 function openPalette(){closeMenus();const d=$('#palette');if(d.open)return;$('#paletteInput').value='';fillPalette();d.showModal();$('#paletteInput').focus()}
+// Hızlı git sonuçlarını süzer.
 function fillPalette(){
   const q=$('#paletteInput').value.toLocaleLowerCase('tr-TR').trim();
   const pages=menus.map(([id,icon,title])=>({icon,title,sub:'Sayfa',run:()=>go(id)}));
@@ -63,8 +69,10 @@ function fillPalette(){
   pages.push({icon:'＋',title:'Yeni başvuru',sub:'İşlem',run:()=>{$('#palette').close();ACTIONS.newRecord()}},{icon:'🔑',title:'Parola değiştir',sub:'İşlem',run:ACTIONS.password},{icon:'⎋',title:'Çıkış yap',sub:'İşlem',run:ACTIONS.logout});
   const recs=records.map(r=>({icon:'▤',title:r.name+' — '+r.project,sub:stages[r.stage]+' · '+r.status,run:()=>{$('#palette').close();detail(r.id)}}));
   palItems=[...pages,...recs].filter(x=>!q||(x.title+' '+x.sub).toLocaleLowerCase('tr-TR').includes(q)).slice(0,40);palIndex=0;drawPalette()}
+// Hızlı git listesini çizer.
 function drawPalette(){$('#paletteList').innerHTML=palItems.length?palItems.map((x,i)=>`<button class="${i===palIndex?'on':''}" data-i="${i}" role="option"><span>${x.icon}</span>${esc(x.title)}<small>${esc(x.sub)}</small></button>`).join(''):'<p class="palette-hint" style="border:0">Sonuç yok.</p>';
   $('#paletteList').querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>runPalette(Number(b.dataset.i)));$('#paletteList .on')?.scrollIntoView({block:'nearest'})}
+// Seçilen sonuca gider.
 function runPalette(i){const x=palItems[i];if(!x)return;if($('#palette').open)$('#palette').close();x.run()}
 $('#paletteInput').oninput=fillPalette;
 $('#paletteInput').onkeydown=e=>{if(e.key==='ArrowDown'){palIndex=Math.min(palIndex+1,palItems.length-1);drawPalette();e.preventDefault()}else if(e.key==='ArrowUp'){palIndex=Math.max(palIndex-1,0);drawPalette();e.preventDefault()}else if(e.key==='Enter'){e.preventDefault();runPalette(palIndex)}};

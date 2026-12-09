@@ -1,3 +1,4 @@
+"""MySQL üzerinde geçici tablolarla paylaşım, aylık form, CSV ve e-posta taslağı testleri."""
 import server as s,agent_islemler as o,json,io
 from openpyxl import load_workbook
 if s.CONFIG['db']!='mysql':raise SystemExit('Bu test yalnızca MySQL ile çalışır (agent_ayar.json içinde "db": "mysql").')

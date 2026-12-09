@@ -5,8 +5,10 @@ const pageStages={applications:[0,1,2],reviewers:[3],companies:[4,5],monthly:[6]
 const STATUS_COLORS={'Eksik belge':'#e0a458','İncelemede':'#8eaf9b','Hakem bekliyor':'#7d8fc4','Gecikmiş':'#d07a6e','Onay bekliyor':'#4f9d86','Kontrol tamamlandı':'#176b54','Reddedildi':'#a8707a','Başarısız':'#8a5a60'};
 let lastPage=null;
 const polishPrev=render;
+// Sayfa geçiş animasyonu ekleyerek render()'ı sarmalar.
 render=function(){polishPrev();afterRender()};
 
+// Çizimden sonra sayaç ve çubuk animasyonları.
 function afterRender(){
 const c=$('#content');if(!c||dbLoading)return;
 const entering=page!==lastPage;lastPage=page;
@@ -15,6 +17,7 @@ navAlerts();
 if(page==='overview'){insights(entering);if(entering)countUp()}
 growBars(entering)}
 
+// Menüdeki uyarı sayıları.
 function navAlerts(){
 document.querySelectorAll('#nav [data-page]').forEach(b=>{
 b.querySelectorAll('.alert').forEach(x=>x.remove());
@@ -23,10 +26,12 @@ if(pageStages[id])n=records.filter(r=>pageStages[id].includes(r.stage)&&r.status
 else if(id==='agent')n=suggestions().length;
 if(n)b.insertAdjacentHTML('beforeend',`<span class="alert ${id==='agent'?'soft':''}" title="${id==='agent'?'Kontrol önerisi':'Geciken işlem'}">${n}</span>`)})}
 
+// "2 gün kaldı" gibi göreli tarih.
 function relDays(d){
 const n=Math.round((new Date(d+'T12:00:00')-new Date(today()+'T12:00:00'))/86400000);
 return n<0?[`${-n} gün gecikti`,'red']:n===0?['Bugün','orange']:n<=2?[`${n} gün kaldı`,'orange']:[`${n} gün kaldı`,'blue']}
 
+// Genel bakış: durum halkası ve yaklaşan süreler.
 function insights(entering){
 const left=document.querySelector('#content .grid > div:first-child');if(!left||$('#insights'))return;
 const counts={};records.forEach(r=>counts[r.status]=(counts[r.status]||0)+1);
@@ -41,6 +46,7 @@ left.insertAdjacentHTML('afterbegin',`<div id="insights" class="insights"><secti
 document.querySelectorAll('[data-deadline]').forEach(b=>b.onclick=()=>detail(Number(b.dataset.deadline)));
 if(animate)requestAnimationFrame(()=>requestAnimationFrame(()=>document.querySelectorAll('#insights .seg').forEach(s=>s.style.strokeDasharray=`${s.dataset.len} ${C}`)))}
 
+// Sayıların artarak gelmesi animasyonu.
 function countUp(){
 if(reduceMotion)return;
 document.querySelectorAll('.metric strong').forEach(el=>{
@@ -49,6 +55,7 @@ const t0=performance.now(),dur=700;
 const tick=t=>{const k=Math.min(1,(t-t0)/dur);el.textContent=String(Math.round(target*(1-Math.pow(1-k,3)))).padStart(2,'0');if(k<1)requestAnimationFrame(tick)};
 el.textContent='00';requestAnimationFrame(tick)})}
 
+// Çubukların dolma animasyonu.
 function growBars(entering){
 if(!entering||reduceMotion)return;
 document.querySelectorAll('.bar span').forEach(b=>{const w=b.style.width;b.style.width='0%';requestAnimationFrame(()=>requestAnimationFrame(()=>{b.style.width=w}))})}

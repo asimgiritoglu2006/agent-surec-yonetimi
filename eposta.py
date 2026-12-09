@@ -25,6 +25,7 @@ PRESETS = {
 lock = threading.Lock()
 
 
+# E-posta ayarlarını data/eposta_ayar.json dosyasından okur.
 def load():
     try:
         data = json.loads(FILE.read_text(encoding='utf-8'))
@@ -48,11 +49,13 @@ def public():
             'has_password': bool(c['password']), 'presets': PRESETS, 'ready': ready()}
 
 
+# E-posta gönderimine hazır mı (sunucu, adres ve uygulama şifresi var mı)?
 def ready():
     c = load()
     return bool(c['enabled'] and c['host'] and c['user'] and c['password'])
 
 
+# E-posta ayarları sayfasından gelen bilgileri doğrulayıp kaydeder.
 def save(body):
     c = load()
     preset = body.get('preset', c['preset'])
@@ -124,6 +127,7 @@ def send(msg):
         raise ValueError(f'E-posta gönderilemedi: {exc}') from None
 
 
+# Deneme e-postası gönderir.
 def test(to):
     to = str(to or '').strip() or load()['user']
     msg = EmailMessage(policy=SMTP)

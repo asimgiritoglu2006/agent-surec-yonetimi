@@ -20,6 +20,7 @@ SESSION_FILE = None   # server.py başlangıçta data/oturumlar.json olarak ayar
 class _Sessions(dict):
     """Oturumlar: diskte yalnızca anahtarın SHA-256 özeti saklanır; sunucu yeniden başlasa da oturum sürer."""
     @staticmethod
+    # Oturum anahtarının SHA-256 özeti (dosyada anahtarın kendisi tutulmaz).
     def _h(key):
         return key if (isinstance(key, str) and len(key) == 64 and key in dict.keys(sessions_ref())) else hashlib.sha256(str(key).encode()).hexdigest()
 
@@ -31,6 +32,7 @@ class _Sessions(dict):
     def pop(self, k, *d):
         r = dict.pop(self, self._h(k), *d); self._save(); return r
 
+    # Oturumları data/oturumlar.json dosyasına yazar.
     def _save(self):
         if not SESSION_FILE:
             return
@@ -42,6 +44,7 @@ class _Sessions(dict):
             json.dump(data, f)
         os.replace(tmp, SESSION_FILE)
 
+    # Sunucu açılışında kayıtlı oturumları yükler; süresi dolanları atar.
     def load(self, path):
         global SESSION_FILE
         import json
@@ -62,10 +65,12 @@ sessions_ref = lambda: sessions
 failures = {}   # kullanıcı adı -> [hatalı deneme zamanları]
 
 
+# Parolayı PBKDF2 (600.000 tur) ile özetler; parola düz metin saklanmaz.
 def _digest(password, salt):
     return hashlib.pbkdf2_hmac('sha256', password.encode(), bytes.fromhex(salt), 600000).hex()
 
 
+# Parola en az 8 karakter mi?
 def _check_password(password):
     if len(password) < MIN_PASSWORD:
         raise ValueError(f"Parola en az {MIN_PASSWORD} karakter olmalı.")
@@ -73,11 +78,13 @@ def _check_password(password):
         raise ValueError("Parola çok uzun.")
 
 
+# Kullanıcı adı kurallara uygun mu (harf, rakam, _ . -)?
 def _check_name(name):
     if not name or not name.isascii() or not name.replace('_', '').isalnum() or len(name) > 64:
         raise ValueError("Kullanıcı adı yalnızca harf, rakam ve alt çizgi içerebilir.")
 
 
+# Yeni hesap oluşturur; firma/hakem/muhasebe/onay rollerine başvuru atar.
 def provision(con, name, password, role, ids=()):
     name = name.strip().lower()
     _check_name(name)
@@ -127,6 +134,7 @@ def login(con, name, password):
     return key, must_change
 
 
+# Tarayıcı çerezindeki oturum anahtarından kullanıcıyı bulur.
 def session(cookie):
     try:
         parsed = SimpleCookie(); parsed.load(cookie or ''); key = parsed['agent_sid'].value
@@ -137,6 +145,7 @@ def session(cookie):
         return (key, val) if val and val[2] > time.time() else (None, None)
 
 
+# Eski parolayı doğrulayıp yenisini kaydeder.
 def change_password(con, key, old, new):
     with lock:
         val = sessions.get(key)
@@ -158,6 +167,7 @@ def change_password(con, key, old, new):
         sessions[key] = (val[0], val[1], val[2], False)
 
 
+# Kullanıcının açık oturumlarını kapatır (parola sıfırlama/silme sonrası).
 def drop_sessions(username):
     with lock:
         for k in [k for k, v in dict.items(sessions) if v[0] == username]:
@@ -165,6 +175,7 @@ def drop_sessions(username):
         sessions._save()
 
 
+# Kullanıcılar sayfası için hesap listesi (rol, e-posta, atanmış başvurular).
 def list_users(con):
     access = {}
     for r in con.execute("SELECT username,application_id FROM agent_access").fetchall():
@@ -173,6 +184,7 @@ def list_users(con):
             for r in con.execute("SELECT username,role,email FROM agent_users ORDER BY username").fetchall()]
 
 
+# E-posta adresi biçimi geçerli mi?
 def _check_email(email):
     email = str(email or '').strip()[:200]
     if email and (email.count('@') != 1 or ' ' in email or '.' not in email.split('@')[1]):

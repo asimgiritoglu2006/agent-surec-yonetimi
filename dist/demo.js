@@ -17,6 +17,7 @@ const demoSpaces=()=>[
 {id:'demo-s4',name:'Atölye B-01',kind:'Atölye',area:60,demo:true},
 {id:'demo-s5',name:'Atölye B-02',kind:'Atölye',area:48,demo:true}];
 
+// Sunum için kurgusal örnek başvurular ekler.
 function loadDemo(){
 const P=demoPool(),S=demoSpaces(),pp=id=>P.find(x=>x.id===id),sp=id=>S.find(x=>x.id===id);
 P.forEach(p=>{if(!pool.some(x=>x.id===p.id))pool.push(p)});
@@ -52,6 +53,7 @@ tasks.push(out[2].id);
 events.unshift({text:`Örnek veriler yüklendi (${out.length} başvuru)`,time:new Date().toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'})});
 return out.length}
 
+// Örnek verileri tek tıkla siler.
 function clearDemo(){
 const ids=new Set(records.filter(r=>r.demo).map(r=>r.id));
 const n=ids.size+spaces.filter(s=>s.demo).length+pool.filter(p=>p.demo).length;

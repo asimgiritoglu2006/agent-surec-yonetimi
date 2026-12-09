@@ -35,6 +35,11 @@ CATEGORIES = {
                 ("Adres", ["adres"]), ("MERSİS", ["mersis"])],
     "monthly": [("Rapor dönemi", ["dönem", "ayı"]), ("Proje faaliyetleri", ["faaliyet", "iş paketi"]),
                 ("Personel bilgileri", ["personel", "çalışan"]), ("Süre bilgileri", ["saat", "süre"])],
+    # Portal rollerinin yüklediği belgeler (hakem raporu, muhasebe evrakı)
+    "review": [("Değerlendirilen proje", ["proje", "firma"]), ("Hakem görüşü", ["görüş", "olumlu", "olumsuz", "öneri"]),
+               ("İmza ve tarih", ["imza", "tarih"])],
+    "accounting": [("Dönem", ["dönem", "ayı", "yıl"]), ("Firma", ["unvan", "vergi"]),
+                   ("Tutar veya liste", ["tutar", "prim", "matrah", "sigortalı", "liste"])],
 }
 
 
@@ -73,10 +78,12 @@ def load_config():
 CONFIG = load_config()
 
 
+# Ekranda gösterilecek veritabanı adı (ör. "MySQL (agent)").
 def db_label():
     return f"MySQL ({CONFIG['database']})" if CONFIG["db"] == "mysql" else "SQLite"
 
 
+# MySQL hata kodlarını kullanıcının anlayacağı Türkçe mesaja çevirir.
 def mysql_error(exc):
     code = exc.args[0] if exc.args and isinstance(exc.args[0], int) else 0
     where = f"{CONFIG['host']}:{CONFIG['port']}"
@@ -98,11 +105,13 @@ class MySQLCompat:
     def __init__(self, raw):
         self.raw = raw
 
+    # Sorguyu MySQL söz dizimine çevirip çalıştırır.
     def execute(self, sql, params=()):
         cur = self.raw.cursor()
         cur.execute(_mysql_sql(sql), tuple(params) or None)
         return cur
 
+    # Toplu sorgu (MySQL uyumlu).
     def executemany(self, sql, seq):
         cur = self.raw.cursor()
         cur.executemany(_mysql_sql(sql), list(seq))
@@ -121,10 +130,12 @@ class MySQLCompat:
         self.raw.close()
 
 
+# SQLite söz dizimini MySQL'e uyarlar (? → %s, INSERT OR REPLACE → REPLACE).
 def _mysql_sql(sql):
     return sql.replace("INSERT OR REPLACE INTO", "REPLACE INTO").replace("?", "%s")
 
 
+# agent_ayar.json bilgileriyle MySQL (WAMP) bağlantısı açar.
 def mysql_connect(with_database=True):
     try:
         import pymysql
@@ -141,6 +152,7 @@ def mysql_connect(with_database=True):
 
 
 @contextmanager
+# Veritabanı bağlantısı: with db() as con: ... bloğu bitince kaydeder ve kapatır.
 def db():
     if CONFIG["db"] == "mysql":
         con = MySQLCompat(mysql_connect())
@@ -177,6 +189,7 @@ MYSQL_DDL = [
 
 import agent_auth as auth
 import agent_islemler as ops
+import portal
 
 def _link_agent_tables(con, mysql):
     """agent_runs / agent_tasks tablolarına başvuru numarası, kullanıcılara e-posta sütunu ekler."""
@@ -198,6 +211,7 @@ def _link_agent_tables(con, mysql):
             con.execute("UPDATE agent_runs SET application_id=? WHERE id=?", (int(ident), r["id"]))
 
 
+# İlk açılışta tabloları oluşturur, eksik sütunları ekler, yönetici hesabını hazırlar.
 def initialize():
     DATA.mkdir(parents=True, exist_ok=True)
     if CONFIG["db"] == "mysql":
@@ -320,15 +334,18 @@ def extract(name, raw):
     return text, None
 
 
+# Metni okunamayan (taranmış) belge için kontrol raporu.
 def scan_report():
     return [{"title": "Yerel metin kontrolü", "status": "Yapılamadı", "evidence": "",
              "note": "Belgede okunabilir metin yok (taranmış veya görsel). Yalnızca yapay zekâ ve insan incelemesi yapılabilir."}]
 
 
+# Türkçe büyük/küçük harf dönüşümü (İ→i, I→ı) yapılmış küçük harfli metin.
 def normalize(text):
     return text.replace("İ", "i").replace("I", "ı").lower()
 
 
+# Yapay zekâ olmadan hızlı kontrol: her başlık için anahtar kelime arar.
 def inspect_text(text, category):
     findings = []
     for title, terms in CATEGORIES[category]:
@@ -341,6 +358,7 @@ def inspect_text(text, category):
     return findings
 
 
+# Veritabanındaki belge satırını arayüze gidecek sözlüğe dönüştürür.
 def unpack(row, full=True):
     result = dict(row)
     raw = result.pop("raw", None)
@@ -376,6 +394,7 @@ def quote_in(quote, source):
     return q.translate(_TR_FOLD).casefold() in s.translate(_TR_FOLD).casefold()
 
 
+# Belgeyi yapay zekâya inceletir; "Bulundu" sonuçlarının alıntısını belgede doğrular.
 def ai_review(text, category, name="", raw=None, mime=None):
     scan = raw is not None and bool(mime)
     reqs = REQUIREMENTS[category]
@@ -440,10 +459,12 @@ def ai_review(text, category, name="", raw=None, mime=None):
 STATE_LOCK = threading.Lock()
 
 
+# Değer, verilen aralıkta bir tam sayı mı? (doğrulama yardımcısı)
 def _int(value, low, high):
     return isinstance(value, int) and not isinstance(value, bool) and low <= value <= high
 
 
+# Değer, verilen uzunlukta bir metin mi? (doğrulama yardımcısı)
 def _text(value, limit, required=False):
     return isinstance(value, str) and len(value) <= limit and (bool(value.strip()) or not required)
 
@@ -496,11 +517,13 @@ def clean_state(state):
             "events": events[:1000], "ruleLog": rule_log[:1000]}
 
 
+# Süreç verisinin sürüm numarası (aynı anda iki kişinin üzerine yazmasını önler).
 def state_version(con):
     row = con.execute("SELECT `value` FROM app_kv WHERE `key`='version'").fetchone()
     return json.loads(row["value"]) if row else 0
 
 
+# Tüm süreç verisini (başvurular, alanlar, hakemler, kurallar) veritabanından okur.
 def load_state(con):
     kv = {r["key"]: json.loads(r["value"]) for r in con.execute("SELECT `key`,`value` FROM app_kv")}
     load = lambda sql: [json.loads(r["data"]) for r in con.execute(sql)]
@@ -512,6 +535,7 @@ def load_state(con):
                       "events": kv.get("events", []), "ruleLog": kv.get("ruleLog", [])}}
 
 
+# Süreç verisini veritabanına yazar; yalnızca değişen satırlar güncellenir.
 def save_state(con, st, version):
     now = datetime.now(timezone.utc).isoformat()
     dump = lambda obj: json.dumps(obj, ensure_ascii=False, separators=(",", ":"))
@@ -545,6 +569,7 @@ def save_state(con, st, version):
     con.execute("INSERT OR REPLACE INTO app_kv (`key`,`value`) VALUES ('version',?)", (dump(version),))
 
 
+# Yapay zekâ ayarlı mı ve kullanıcı belge gönderimini onayladı mı kontrol eder.
 def check_consent(body):
     if not ai.chain():
         raise ValueError("Önce AI bağlantısı sayfasından Gemini, Groq veya Ollama ayarlayın.")
@@ -554,6 +579,7 @@ def check_consent(body):
         raise ValueError("Yapay zekâ ayarları değişti. Sayfayı yenileyip gönderim onayını kontrol edin.")
 
 
+# Yapay zekâ zincirini (Gemini → Groq → Ollama) çağırır.
 def call_ai(instructions, payload, schema):
     # Kilidi ağ çağrısı boyunca tutmaz; yalnızca ayarın anlık kopyasını alır.
     result, provider, model, notes = ai.run(instructions, json.dumps(payload, ensure_ascii=False), schema)
@@ -563,11 +589,13 @@ def call_ai(instructions, payload, schema):
     return result
 
 
+# Yapay zekâ cevabındaki alanların metin olduğunu doğrular.
 def string_fields(item, names):
     if not isinstance(item, dict) or not all(isinstance(item.get(k), str) for k in names):
         raise ValueError()
 
 
+# İki belgeyi yapay zekâyla karşılaştırır, farkları alıntılarıyla döndürür.
 def compare_docs(a, b):
     if a["scanned"] or b["scanned"]:
         raise ValueError("Taranmış belgeler karşılaştırılamaz; metinli belge seçin.")
@@ -607,6 +635,7 @@ def compare_docs(a, b):
         raise ValueError("Yapay zekâ yanıtı doğrulanamadı; sonuç kaydedilmedi.")
 
 
+# Başvuru numarasını doğrular ve başvuru kaydını getirir.
 def application(con, ident):
     if isinstance(ident, bool) or not str(ident).isascii() or not str(ident).isdigit() or len(str(ident)) > 18:
         raise ValueError("Geçerli bir başvuru seçin.")
@@ -615,6 +644,7 @@ def application(con, ident):
         raise ValueError("Başvuru bulunamadı. Başvurunun veritabanına kaydedildiğini kontrol edin.")
     return row
 
+# Kontrol agentı: firmanın tüm belgelerini birlikte inceler, eksikleri ve görevleri çıkarır.
 def agent_run(company, application_id=None):
     key = normalize(company).strip()
     with db() as con:
@@ -708,6 +738,7 @@ def agent_run(company, application_id=None):
 DEFENDER = next((x for x in (Path(os.environ.get("ProgramFiles", r"C:\Program Files")) / "Windows Defender" / "MpCmdRun.exe",) if x.exists()), None)
 
 
+# Windows Defender gerçek zamanlı koruması açık mı?
 def _defender_running():
     import subprocess
     try:
@@ -766,6 +797,36 @@ def virus_scan(name, raw):
             pass
 
 
+# ---------- Portal belge yükleme ----------
+def store_portal_document(con, record_id, company, name, b64, category):
+    """Portal rollerinin yüklediği dosyayı, panel yüklemesiyle aynı güvenlik adımlarından geçirir:
+    boyut sınırı → metin çıkarma → virüs taraması → e-imza tespiti → belgeler tablosuna kayıt.
+    (belge_id, imza_bilgisi) döndürür. Belge panelde 'Belge inceleme' listesinde görünür."""
+    name = str(name or "")[:180].replace("\\", "/").split("/")[-1]
+    if not name:
+        raise ValueError("Dosya seçin.")
+    try:
+        raw = base64.b64decode(b64 or "", validate=True)
+    except Exception:
+        raise ValueError("Dosya verisi okunamadı.") from None
+    if not raw:
+        raise ValueError("Dosya seçin.")
+    if len(raw) > MAX_FILE:
+        raise ValueError("Dosya en fazla 10 MB olabilir.")
+    text, scan_mime = extract(name, raw)
+    scan_state, scan_note = virus_scan(name, raw)
+    report = scan_report() if scan_mime else inspect_text(text, category)
+    sig = signature_info(name, raw)
+    if sig:
+        report.append(sig)
+    report.append({"title": "Virüs taraması", "status": scan_state, "evidence": "", "note": scan_note})
+    ident = secrets.token_hex(12)
+    con.execute("INSERT INTO documents (application_id,id,name,company,category,created,text,report,raw,mime) VALUES (?,?,?,?,?,?,?,?,?,?)",
+                (record_id, ident, name, company, category, datetime.now(timezone.utc).isoformat(),
+                 text, json.dumps(report, ensure_ascii=False), raw if scan_mime else None, scan_mime))
+    return ident, sig
+
+
 # ---------- Elektronik imza tespiti ----------
 def signature_info(name, raw):
     """PDF/DOCX içindeki elektronik imza alanlarını bulur. Kriptografik geçerlilik DOĞRULANMAZ."""
@@ -805,6 +866,7 @@ BACKUP_KEEP = 14
 BACKUP_LOCK = threading.Lock()
 
 
+# Tüm veriyi data/yedekler klasörüne JSON olarak yedekler (son 14 yedek saklanır).
 def backup_now():
     import agent_yedek
     with BACKUP_LOCK:
@@ -818,6 +880,7 @@ def backup_now():
         return path
 
 
+# Mevcut yedeklerin listesi (ad, tarih, boyut).
 def backup_list():
     BACKUP_DIR.mkdir(parents=True, exist_ok=True)
     return [{"name": f.name, "time": f.stat().st_mtime, "size": f.stat().st_size}
@@ -838,22 +901,27 @@ def backup_loop():
         time.sleep(3600)
 
 
+# HTTP isteklerini karşılayan sınıf: do_GET (okuma) ve do_POST (yazma) API uçları.
 class Handler(SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(ROOT / "dist"), **kwargs)
 
+    # Her cevaba önbellek kapatma ve güvenlik başlıklarını ekler.
     def end_headers(self):
         # "/" oturuma göre farklı sayfa döndürür; tarayıcı önbelleği giriş sayfasını tekrar gösterip döngüye sokmasın.
         self.send_header("Cache-Control", "no-store")
         super().end_headers()
 
+    # Konsolu istek kayıtlarıyla doldurmamak için sessiz.
     def log_message(self, fmt, *args):
         pass  # Avoid storing document metadata or credentials in request logs.
 
+    # İsteğin yalnızca bu bilgisayardan (127.0.0.1/localhost) geldiğini doğrular.
     def valid_host(self):
         return self.headers.get("Host") in {f"127.0.0.1:{self.server.server_port}",
                                            f"localhost:{self.server.server_port}"}
 
+    # JSON cevabı gönderir.
     def send_json(self, data, status=200):
         raw = json.dumps(data, ensure_ascii=False).encode("utf-8")
         self.send_response(status)
@@ -863,8 +931,10 @@ class Handler(SimpleHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(raw)
 
+    # GET istekleri: sayfalar ve veri okuma uçları. Giriş ve rol kontrolü burada yapılır.
     def do_GET(self):
         del self.headers["If-Modified-Since"]   # 304 ile eski (giriş) sayfasının yeniden kullanılmasını engeller
+        # API /favicon.ico — Sekme simgesi
         if self.path == "/favicon.ico":
             self.send_response(204); self.end_headers(); return
         try:
@@ -872,10 +942,12 @@ class Handler(SimpleHTTPRequestHandler):
         except RuntimeError as exc:   # veritabanına ulaşılamıyor
             return self.send_json({"error": str(exc)}, 503)
 
+    # GET uçlarının gövdesi (kontrol personeli / yönetici için).
     def _get(self):
         if not self.valid_host():
             return self.send_json({"error": "Geçersiz bağlantı."}, 403)
         _, user = auth.session(self.headers.get("Cookie"))
+        # API /api/me — Oturumdaki kullanıcı bilgisi
         if self.path == "/api/me":
             if not user:
                 return self.send_json({"logged_in": False})
@@ -888,6 +960,7 @@ class Handler(SimpleHTTPRequestHandler):
                 return self.send_json({"error": "Önce parolanızı değiştirin."}, 403)
             self.path = "/giris.html"
             return super().do_GET()
+        # API /api/users — Kullanıcı yönetimi (yalnızca sistem yöneticisi)
         if self.path == "/api/users":
             if not user or user[1] != "admin":
                 return self.send_json({"error": "Yalnızca sistem yöneticisi."}, 403)
@@ -898,6 +971,7 @@ class Handler(SimpleHTTPRequestHandler):
         if user and self.path.startswith("/api/shared-text/"):
             with db() as con:row=ops.read_shared(con,user[0],self.path.split("/")[-1])
             return self.send_json(dict(row)) if row else self.send_json({"error":"Erişim yok."},403)
+        # API /api/firm — Portal ekranı verisi: atanmış başvurular, rol araçları, geçmiş
         if self.path == "/api/firm" and user and user[1] in ("firm","accounting","reviewer","approver"):
             # Tek bağlantıyla: başvurular, paylaşılan belgeler ve rol işlemleri toplu okunur.
             with db() as con:
@@ -916,6 +990,7 @@ class Handler(SimpleHTTPRequestHandler):
                 elif user[1]=="accounting":
                     item["notices"]=[{"text":str(period)+" · "+", ".join(k+(": teslim" if m.get(k) else ": eksik") for k in ("sgk","muhtasar","tahakkuk")),"due":"","resolved":False} for period,m in data.get("monthly",{}).items()]
                 else:item["notices"]=[]
+                item["portal"]=portal.view(data,user[1],user[0])   # role özel: sorular, dönemler, hakem durumu, onaylar
                 item["shared"]=shared.get(item["id"],[])
                 item["actions"]=actions.get(item["id"],[])
                 out.append(item)
@@ -927,39 +1002,55 @@ class Handler(SimpleHTTPRequestHandler):
                 self.path="/giris.html"
                 return super().do_GET()
             return self.send_json({"error":"Giriş gerekli."},403)
+        # API /api/portal-users — Panel: portal hesapları (hakem eşleştirme ve onay şartı için)
+        if self.path=="/api/portal-users":
+            # Portal hesapları ve atandıkları başvurular (e-posta ve parola bilgisi gönderilmez)
+            with db() as con:
+                rows=[u for u in auth.list_users(con) if u["role"] in auth.SCOPED_ROLES]
+            return self.send_json([{"username":u["username"],"role":u["role"],"applications":u["applications"]} for u in rows])
+        # API /api/role-actions — Panel: portal rollerinin kayıtları
         if self.path=="/api/role-actions":
             with db() as con:
                 rows=con.execute("SELECT a.application_id,r.project,a.username,a.kind,a.note,a.created FROM role_actions a JOIN records r ON r.id=a.application_id ORDER BY a.created DESC LIMIT 250").fetchall()
             return self.send_json([dict(r) for r in rows])
+        # API /api/status — Panel açılışı: AI durumu, güvenlik anahtarı, belge türleri
         if self.path == "/api/status":
             if True:
                 providers = ai.status(); cid = ai.chain_id()
                 return self.send_json({"configured": bool(cid), "provider": cid, "provider_label": ai.chain_label(cid), "providers": providers, "model": "", "token": TOKEN, "tested": any(v["tested"] for v in providers.values()), "stage_documents": STAGE_DOCUMENTS, "document_labels": CATEGORY_LABELS, "firm_documents": EXPECTED_DOCUMENTS, "defaults": ai.DEFAULTS, "database": db_label()})
+        # API /api/documents — Belgeler (listeleme / yükleme)
         if self.path == "/api/documents":
             with db() as con:
                 rows = con.execute("SELECT (SELECT child_id FROM document_revisions WHERE parent_id=documents.id) AS next_id,id,name,company,application_id,category,created,report,ai,review,note,"
                                    "(raw IS NOT NULL) AS scanned FROM documents ORDER BY created DESC").fetchall()
             return self.send_json([unpack(r, False) for r in rows])
+        # API /api/documents/ — Tek belge ayrıntısı
         if self.path.startswith("/api/documents/"):
             ident = self.path.removeprefix("/api/documents/")
             with db() as con:
                 row = con.execute("SELECT documents.*, (SELECT child_id FROM document_revisions WHERE parent_id=documents.id) AS next_id, (SELECT parent_id FROM document_revisions WHERE child_id=documents.id) AS previous_id FROM documents WHERE id=?", (ident,)).fetchone()
             return self.send_json(unpack(row)) if row else self.send_json({"error": "Belge yok."}, 404)
+        # API /api/state — Süreç verisi (okuma / sürüm kontrollü kaydetme)
         if self.path == "/api/state":
             with db() as con:
                 return self.send_json(load_state(con))
+        # API /api/mail-config — E-posta ayarları
         if self.path == "/api/mail-config":
             import eposta
             return self.send_json(eposta.public())
+        # API /api/backups — Yedek listesi
         if self.path == "/api/backups":
             return self.send_json({"folder": str(BACKUP_DIR), "items": backup_list()})
+        # API /api/ollama-models — Yerel Ollama modelleri
         if self.path == "/api/ollama-models":
             models = ai.ollama_models()
             return self.send_json({"running": models is not None, "models": models or []})
+        # API /api/agent-runs — Kontrol agentı geçmişi
         if self.path == "/api/agent-runs":
             with db() as con:
                 rows = con.execute("SELECT id,company,created,result FROM agent_runs ORDER BY created DESC LIMIT 30").fetchall()
             return self.send_json([{**dict(r), "result": json.loads(r["result"])} for r in rows])
+        # API /api/agent-tasks — Agent görevleri
         if self.path == "/api/agent-tasks":
             with db() as con:
                 rows = con.execute("SELECT t.id,COALESCE(r.name,t.company) AS company,t.application_id,t.text,t.created,t.done FROM agent_tasks t "
@@ -969,8 +1060,10 @@ class Handler(SimpleHTTPRequestHandler):
             return self.send_json({"error": "İşlem bulunamadı."}, 404)
         return super().do_GET()
 
+    # POST istekleri: giriş, portal işlemleri ve veri değiştiren tüm uçlar.
     def do_POST(self):
         origin = self.headers.get("Origin")
+        # API /api/login — Giriş (deneme sınırı ile)
         if self.path in ("/api/login","/api/logout","/api/change-password"):
             host=self.headers.get("Host","")
             if not self.valid_host() or origin!="http://"+host or self.headers.get("X-Agent-Login")!="1":
@@ -981,6 +1074,7 @@ class Handler(SimpleHTTPRequestHandler):
                 data=json.loads(self.rfile.read(size)) if 0<size<=4096 else {}
                 if not isinstance(data,dict):data={}
             except (ValueError,TypeError):data={}
+            # API /api/change-password — Parola değiştirme
             if self.path=="/api/change-password":
                 if not key:return self.send_json({"error":"Oturum sona erdi. Yeniden giriş yapın."},401)
                 try:
@@ -988,6 +1082,7 @@ class Handler(SimpleHTTPRequestHandler):
                 except ValueError as exc:return self.send_json({"error":str(exc)},400)
                 except RuntimeError as exc:return self.send_json({"error":str(exc)},503)
                 return self.send_json({"ok":True,"panel":user[1] in ("staff","admin")})
+            # API /api/login — Giriş (deneme sınırı ile)
             if self.path=="/api/login":
                 try:
                     with db() as con:key,info=auth.login(con,str(data.get("username","")),str(data.get("password","")))
@@ -1005,6 +1100,28 @@ class Handler(SimpleHTTPRequestHandler):
             self.end_headers();self.wfile.write(raw);return
         _,user=auth.session(self.headers.get("Cookie"))
         if user and user[3]:return self.send_json({"error":"Önce parolanızı değiştirin."},403)
+        # Portal işlemleri (firma, hakem, muhasebe, onay): ayrıntılar portal.py içinde
+        if self.path=="/api/portal" and user and user[1] in auth.SCOPED_ROLES:
+            if not self.valid_host() or origin!="http://"+self.headers.get("Host","") or self.headers.get("X-Agent-Login")!="1":return self.send_json({"error":"Geçersiz istek."},403)
+            try:
+                n=int(self.headers.get("Content-Length","0"))
+                if not 0<n<=15_000_000:raise ValueError("İstek çok büyük (dosya en fazla 10 MB).")
+                body=json.loads(self.rfile.read(n));ident=int(body["id"])
+                with STATE_LOCK,db() as con:
+                    if not con.execute("SELECT application_id FROM agent_access WHERE username=? AND application_id=?",(user[0],ident)).fetchone():
+                        return self.send_json({"error":"Bu başvuru için yetkiniz yok."},403)
+                    state=load_state(con);st=state["state"]
+                    record=next((r for r in st["records"] if r["id"]==ident),None)
+                    if not record:raise ValueError("Başvuru bulunamadı.")
+                    store=lambda name,b64,cat:store_portal_document(con,ident,record["name"],name,b64,cat)
+                    message=portal.apply(record,user[1],user[0],body,store,st.get("rules",{}))
+                    save_state(con,clean_state(st),state["version"]+1)   # sürüm artar: açık paneller güncel veriyi yükler
+                    kind={"firm":"Firma yanıtı","reviewer":"Hakem görüşü","approver":"Onay","accounting":"Muhasebe notu"}[user[1]]
+                    con.execute("INSERT INTO role_actions VALUES (?,?,?,?,?,?)",(secrets.token_hex(12),ident,user[0],kind,message,datetime.now(timezone.utc).isoformat()))
+                return self.send_json({"ok":True,"message":message})
+            except ValueError as exc:return self.send_json({"error":str(exc) or "Geçersiz istek."},400)
+            except (TypeError,KeyError,AttributeError,json.JSONDecodeError):return self.send_json({"error":"Geçersiz istek."},400)
+        # API /api/role-action — Portal: serbest not / yanıt
         if self.path=="/api/role-action" and user and user[1] in ("firm","reviewer","approver","accounting"):
             if not self.valid_host() or origin!="http://"+self.headers.get("Host","") or self.headers.get("X-Agent-Login")!="1":return self.send_json({"error":"Geçersiz istek."},403)
             try:
@@ -1029,19 +1146,23 @@ class Handler(SimpleHTTPRequestHandler):
             body = json.loads(self.rfile.read(length))
             if not isinstance(body, dict):
                 raise ValueError("Geçersiz istek.")
+            # API /api/users — Kullanıcı yönetimi (yalnızca sistem yöneticisi)
             if self.path=="/api/users":
                 if user[1]!="admin":return self.send_json({"error":"Yalnızca sistem yöneticisi."},403)
                 with db() as con:auth.manage(con,user[0],body)
                 return self.send_json({"ok":True})
+            # API /api/send-notice — Revizyon e-postası gönderimi
             if self.path=="/api/send-notice":
                 if body.get("confirmed") is not True:raise ValueError("Alıcı ve gönderimi onaylayın.")
                 with db() as con:rec=ops.record(con,body.get("id"))
                 ops.send_notice(rec,str(body.get("recipient","")))
                 return self.send_json({"ok":True})
+            # API /api/doc-grant — Belgeyi portal kullanıcısına paylaş / paylaşımı kaldır
             if self.path=="/api/doc-grant":
                 if not isinstance(body.get("allow"),bool):raise ValueError("Erişim seçin.")
                 with db() as con:ops.grant(con,body.get("doc"),body.get("username"),body["allow"])
                 return self.send_json({"ok":True})
+            # API /api/month-form — Aylık form (Excel), e-posta taslağı ve portal CSV dışa aktarımı
             if self.path in ("/api/month-form","/api/notice-draft","/api/portal-export"):
                 with db() as con:
                     if self.path=="/api/portal-export":
@@ -1050,6 +1171,7 @@ class Handler(SimpleHTTPRequestHandler):
                         rec=ops.record(con,body.get("id"))
                         raw=ops.monthly(rec,str(body.get("month",""))) if self.path=="/api/month-form" else ops.notice(rec,str(body.get("recipient","")))
                 return self.send_json({"data":base64.b64encode(raw).decode()})
+            # API /api/report — Raporlar (önizleme, Excel, PDF)
             if self.path in ("/api/report","/api/report-xlsx","/api/report-pdf"):
                 import rapor
                 args=[str(body.get(k,""))[:160] for k in ("firm","project","month")]
@@ -1060,11 +1182,14 @@ class Handler(SimpleHTTPRequestHandler):
                 if self.path.endswith("pdf"):
                     return self.send_json({"data":base64.b64encode(rapor.pdf(rows,subtitle)).decode("ascii")})
                 return self.send_json({"headers":rapor.HEADERS,"rows":rows})
+            # API /api/mail-config — E-posta ayarları
             if self.path in ("/api/mail-config","/api/mail-test","/api/notify-firm"):
                 import eposta
+                # API /api/mail-config — E-posta ayarları
                 if self.path=="/api/mail-config":
                     if user[1]!="admin":return self.send_json({"error":"E-posta ayarlarını yalnızca sistem yöneticisi değiştirebilir."},403)
                     eposta.save(body);return self.send_json(eposta.public())
+                # API /api/mail-test — E-posta ayarları, deneme e-postası ve firmaya bildirim
                 if self.path=="/api/mail-test":
                     return self.send_json(eposta.test(body.get("to")))
                 # Firmaya bildirim: başvuruya atanmış ve e-postası tanımlı firma kullanıcılarına açık eksiklikleri gönder
@@ -1077,8 +1202,10 @@ class Handler(SimpleHTTPRequestHandler):
                 if not eposta.ready():return self.send_json({"sent":0,"message":"E-posta ayarlanmadığı için bildirim yalnızca portala eklendi."})
                 eposta.notice_mail(to,rec.get("name",""),rec.get("project",""),items)
                 return self.send_json({"sent":len(to),"message":f"Bildirim e-postası gönderildi: {', '.join(to)}"})
+            # API /api/backup-now — Elle yedek alma
             if self.path=="/api/backup-now":
                 return self.send_json({"name": backup_now().name})
+            # API /api/export-table — Ekrandaki tabloyu Excel/PDF olarak indirme
             if self.path=="/api/export-table":
                 # Ekrandaki (süzülmüş) tabloyu biçimli Excel veya PDF olarak verir.
                 import cikti
@@ -1089,12 +1216,14 @@ class Handler(SimpleHTTPRequestHandler):
                 headers=[str(h)[:60] for h in headers];subtitle=str(body.get("subtitle",""))[:200]
                 raw=cikti.table_xlsx(title,headers,rows,title,subtitle) if fmt=="xlsx" else cikti.table_pdf(title,headers,rows,subtitle)
                 return self.send_json({"data":base64.b64encode(raw).decode("ascii")})
+            # API /api/document-docx — Belge inceleme raporu (Word)
             if self.path=="/api/document-docx":
                 import cikti
                 with db() as con:
                     row=con.execute("SELECT id,name,company,category,created,report,ai,review,note,(raw IS NOT NULL) AS scanned FROM documents WHERE id=?",(str(body.get("id","")),)).fetchone()
                 if not row:return self.send_json({"error":"Belge bulunamadı."},404)
                 return self.send_json({"data":base64.b64encode(cikti.document_docx(unpack(row,False),CATEGORY_LABELS)).decode("ascii")})
+            # API /api/import-preview — Portal CSV içe aktarma (önizleme / kaydet)
             if self.path in ("/api/import-preview","/api/import-commit"):
                 import rapor
                 source=body.get("source")
@@ -1113,16 +1242,19 @@ class Handler(SimpleHTTPRequestHandler):
                         ids.add(i);st["records"].append(dict(id=i,name=n,project=p,type=t,stage=0,status="Eksik belge",due="",docs=[False]*4))
                     save_state(con,clean_state(st),state["version"]+1)
                 return self.send_json({"imported":len(rows)})
+            # API /api/config — AI sağlayıcı ayarını kaydetme
             if self.path == "/api/config":
                 enabled = body.get("enabled")
                 ai.set_config(str(body.get("provider", "")), str(body.get("key", "") or ""), str(body.get("model", "") or ""),
                               enabled if isinstance(enabled, bool) else None, body.get("clear_key") is True)
                 return self.send_json({"ok": True})
+            # API /api/test — AI bağlantı testi
             if self.path == "/api/test":
                 provider = str(body.get("provider", ""))
                 if provider not in ai.ORDER:
                     raise ValueError("Geçersiz sağlayıcı.")
                 return self.send_json(ai.test_connection(provider))
+            # API /api/documents — Belgeler (listeleme / yükleme)
             if self.path == "/api/documents":
                 name = str(body.get("name", ""))[:180].replace("\\", "/").split("/")[-1]
                 company = str(body.get("company", "")).strip()[:150]
@@ -1159,17 +1291,20 @@ class Handler(SimpleHTTPRequestHandler):
                                  text, json.dumps(report, ensure_ascii=False),
                                  raw if scan_mime else None, scan_mime))
                 return self.send_json({"id": ident}, 201)
+            # API /api/link-document — Belgeyi başvuruya bağlama
             if self.path == "/api/link-document":
                 with db() as con:
                     record = application(con, body.get("application_id"))
                     if not con.execute("UPDATE documents SET application_id=?,company=? WHERE id=? AND application_id IS NULL", (record["id"],record["name"],str(body.get("id")))).rowcount:
                         raise ValueError("Belge bulunamadı veya zaten başvuruya bağlı.")
                 return self.send_json({"ok": True})
+            # API /api/analyze — Belgeyi yapay zekâyla inceleme / personel kararı
             if self.path in ["/api/analyze", "/api/review"]:
                 with db() as con:
                     row = con.execute("SELECT * FROM documents WHERE id=?", (body.get("id"),)).fetchone()
                 if not row:
                     return self.send_json({"error": "Belge bulunamadı."}, 404)
+                # API /api/analyze — Belgeyi yapay zekâyla inceleme / personel kararı
                 if self.path == "/api/analyze":
                     check_consent(body)
                     if True:
@@ -1188,6 +1323,7 @@ class Handler(SimpleHTTPRequestHandler):
                             raise ValueError("Önceki sürümün kararı korunur; yeni sürümü açın.")
                         con.execute("UPDATE documents SET review=?,note=? WHERE id=?", (review, note, row["id"]))
                 return self.send_json({"ok": True})
+            # API /api/state — Süreç verisi (okuma / sürüm kontrollü kaydetme)
             if self.path == "/api/state":
                 base = body.get("base")
                 if not _int(base, 0, 2 ** 53):
@@ -1202,6 +1338,7 @@ class Handler(SimpleHTTPRequestHandler):
                     return self.send_json({"error": "Veriler başka bir pencerede değişmiş. Güncel hali yüklenecek.",
                                            "version": current}, 409)
                 return self.send_json({"ok": True, "version": current + 1})
+            # API /api/compare — İki belgeyi karşılaştırma
             if self.path == "/api/compare":
                 check_consent(body)
                 with db() as con:
@@ -1211,12 +1348,14 @@ class Handler(SimpleHTTPRequestHandler):
                 if not a or not b or a["id"] == b["id"]:
                     raise ValueError("Karşılaştırmak için iki farklı belge seçin.")
                 return self.send_json({"ok": True, "result": compare_docs(a, b)})
+            # API /api/agent — Kontrol agentını çalıştırma
             if self.path == "/api/agent":
                 check_consent(body)
                 company = str(body.get("company", "")).strip()[:150]
                 if not company:
                     raise ValueError("Önce bir firma seçin.")
                 return self.send_json(agent_run(company, body.get("application_id")))
+            # API /api/agent-tasks — Agent görevleri
             if self.path == "/api/agent-tasks":
                 company, tasks = str(body.get("company", "")).strip()[:150], body.get("tasks")
                 if (not isinstance(tasks, list) or not 1 <= len(tasks) <= 20 or
@@ -1239,6 +1378,7 @@ class Handler(SimpleHTTPRequestHandler):
                         con.execute("INSERT INTO agent_tasks (id,company,text,created,done,application_id) VALUES (?,?,?,?,0,?)",
                                     (secrets.token_hex(8), company, t, now, app_id))
                 return self.send_json({"ok": True}, 201)
+            # API /api/agent-task-done — Agent görevini tamamlandı işaretleme
             if self.path == "/api/agent-task-done":
                 with db() as con:
                     changed = con.execute("UPDATE agent_tasks SET done=? WHERE id=?",

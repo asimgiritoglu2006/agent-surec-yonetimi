@@ -2,11 +2,13 @@
 const docTabs=[['results','Sonuçlar'],['text','Metin'],['compare','Karşılaştır'],['decision','Karar']];
 const statusClass=s=>s==='Bulundu'?'':s==='Eksik'?'red':'orange';
 
+// Hızlı kontrol ve yapay zekâ bulgularını tek listede birleştirir.
 function mergedFindings(d){
 const local=d.report||[],ai=d.ai?d.ai.findings:[];
 const order=[...new Set([...(ai.length?ai.map(f=>f.title):[]),...local.map(f=>f.title)])];
 return order.map(t=>({title:t,local:local.find(f=>f.title===t),ai:ai.find(f=>f.title===t)}))}
 
+// Tek bulgu satırı: durum, alıntı, doğrulama.
 function findingRow(r){
 const f=r.ai,l=r.local;
 const status=f?f.status:(l?l.status:'');

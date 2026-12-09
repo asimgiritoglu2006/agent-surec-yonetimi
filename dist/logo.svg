@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <!-- Agent logosu: 8 parçalı halka = 8 süreç aşaması; ortadaki "A"nın yatay çizgisi onay işareti (kontrol tamam). -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1f9e7c"/><stop offset=".55" stop-color="#176b54"/><stop offset="1" stop-color="#0f3d33"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffd98a"/><stop offset="1" stop-color="#e8a33a"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="120" height="120" rx="32" fill="url(#bg)"/>
+  <path d="M4 36a32 32 0 0 1 32-32h56a32 32 0 0 1 32 32v8H4z" fill="#fff" opacity=".07"/>
+  <!-- 8 aşama halkası: 7 tamamlanmış (beyaz), 1 aktif (altın) -->
+  <g fill="none" stroke-width="7" stroke-linecap="round" transform="rotate(-90 64 64)">
+    <circle cx="64" cy="64" r="44" stroke="#fff" stroke-opacity=".9" stroke-dasharray="26.5 8.06" />
+    <circle cx="64" cy="64" r="44" stroke="url(#gold)" stroke-dasharray="26.5 249.95" stroke-dashoffset="-241.9"/>
+  </g>
+  <!-- A harfi -->
+  <path d="M64 34 L86 90 H75 L64 59 L53 90 H42 Z" fill="#fff"/>
+  <!-- Onay işareti yatay çizgi olarak -->
+  <path d="M50 76 l9 8 l20 -20" fill="none" stroke="url(#gold)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

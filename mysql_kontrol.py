@@ -8,6 +8,7 @@ cfg = server.CONFIG
 ok_all = True
 
 
+# Kontrol sonucunu [OK] / [HATA] olarak yazdırır.
 def say(ok, msg):
     global ok_all
     ok_all = ok_all and ok
@@ -48,6 +49,6 @@ except RuntimeError as exc:
     say(False, str(exc))
 except Exception as exc:  # beklenmeyen SQL hatası
     say(False, f"Beklenmeyen hata: {exc}")
-print("\n" + ("Her şey hazır. phpMyAdmin'de görmek için: http://localhost/phpmyadmin  →  '" + cfg["database"] + "' veritabanı."
+print("\n" + ("Her şey hazır. phpMyAdmin'de görmek için: http://localhost/phpmyadmin  ->  '" + cfg["database"] + "' veritabanı."
               if ok_all else "Yukarıdaki [HATA] satırlarını düzeltip komutu tekrar çalıştırın."))
 sys.exit(0 if ok_all else 1)

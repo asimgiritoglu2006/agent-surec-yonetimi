@@ -11,10 +11,12 @@ ZEBRA = "EEF5F0"
 FONT_DIR = Path(r"C:\Windows\Fonts")
 
 
+# Dosya adları için tarih-saat damgası.
 def _stamp():
     return datetime.now().strftime("%d.%m.%Y %H:%M")
 
 
+# Excel sayfa adını geçerli hâle getirir (31 karakter, yasak karakterler).
 def _safe_sheet(name):
     return re.sub(r'[\[\]:*?/\\]', ' ', name)[:31] or 'Sayfa'
 
@@ -91,6 +93,7 @@ def add_info_sheet(book, sheet_name, title, pairs, first=False):
     return add_table_sheet(book, sheet_name, title, ["Alan", "Değer"], [list(p) for p in pairs], widths=[32, 60], first=first)
 
 
+# Tek sayfalık biçimli Excel tablosu üretir.
 def table_xlsx(title, headers, rows, sheet_name=None, subtitle="", widths=None):
     from openpyxl import Workbook
     book = Workbook()
@@ -104,6 +107,7 @@ def table_xlsx(title, headers, rows, sheet_name=None, subtitle="", widths=None):
 def _pdf():
     from fpdf import FPDF
 
+    # Word raporu yardımcısı.
     class Doc(FPDF):
         report_title = ""
 

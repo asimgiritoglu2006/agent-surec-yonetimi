@@ -1,5 +1,7 @@
+"""Komut satırından kullanıcı hesabı açma aracı: python hesap_olustur.py"""
 import getpass
 import server as s
+# Komut satırından hesap açma: rol, başvuru, kullanıcı adı ve parola sorar.
 def main():
     s.initialize()
     with s.db() as con:

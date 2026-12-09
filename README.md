@@ -11,7 +11,18 @@ Gereksinim: Python 3.11+ (`python -m pip install -r requirements.txt`).
 
 ## Giriş ve kullanıcılar
 - Hiç yönetici yoksa ilk açılışta `admin / admin` oluşur; ilk girişte parola değiştirilir. Parolalar en az 8 karakterdir.
-- Roller: Sistem yöneticisi, Kontrol personeli (yönetim paneli) · Firma, Hakem, Muhasebe, Onay yetkilisi (yalnızca atandıkları başvuruları görür).
+- Roller ve görevleri (TLP-22 erişim matrisi):
+
+| Rol | Nereden girer | Yaptığı iş |
+|---|---|---|
+| Sistem yöneticisi | Yönetim paneli | Her şey + kullanıcı/yetki yönetimi, e-posta ayarları |
+| Kontrol personeli | Yönetim paneli | Başvuru, belge inceleme, agent, aşama geçişi, firmaya bildirim, rapor, kurallar |
+| Firma yetkilisi | Portal | Eksik belgeyi yeniden teslim (TLP-03), hakem sorularını cevaplama (TLP-06), aylık teslim ve "hareketim yok" beyanı (TLP-14/15/17/18) |
+| Hakem | Portal | Hakemliği kabul/ret, firmaya soru, süre uzatma talebi (TLP-06/07), karar + puan + imzalı rapor (TLP-08/21) |
+| Muhasebe | Portal | Muhtasar, SGK, tahakkuk evrakını dönem bazında yükleme (TLP-19) |
+| Onay yetkilisi | Portal | Komisyon kararı ve destekli proje istisnası için gerekçeli onay/ret (TLP-10/24) |
+
+  Portal işlemleri başvuru verisine yazılır ve paneldeki aşama şartlarına yansır (ör. başvuruya onay yetkilisi atanmışsa komisyon kararı onaysız ilerlemez; hakem raporu gelince "Tüm hakem raporları geldi" şartı işlenir). Hakem hesabı, başvuru penceresindeki hakem satırında "Portal hesabı" seçilerek bağlanır.
 - Hesaplar uygulamada **Kullanıcılar** sayfasından (sistem yöneticisi) veya `python hesap_olustur.py` ile açılır.
 - Aynı kullanıcı adına 5 dakikada 8 hatalı deneme o hesabı kısa süre kilitler. Oturum 8 saat sürer.
 
@@ -59,8 +70,24 @@ Sunucu her gün `data/yedekler` klasörüne tam yedek alır (son 14 saklanır); 
 | `python test_mysql_gecici.py` | Geçici tablolarda paylaşım, aylık form, CSV ve e-posta taslağını doğrular |
 
 ## Dosya yerleşimi
-- Sunucu: `server.py` (HTTP + API), `ai_client.py` (sağlayıcılar), `agent_auth.py` (giriş/roller), `agent_islemler.py` (paylaşım, aylık form, CSV, e-posta), `rapor.py`, `rules.py`.
-- Arayüz (`dist/`): `index.html` + `app.js`, `process.js`, `documents.js`, `agent.js`, `docview.js`, `demo.js`, `polish.js`, `rapor.js`, `shell.js` (menüler, Ctrl+K hızlı git); `giris.html` (giriş ve firma/hakem portalı), `kullanicilar.html`.
+Visual Studio Code'da **Dosya → Klasör Aç** ile `Agent Projesi` klasörünü açmanız yeterli; tüm dosyalarda Türkçe açıklama satırları vardır.
+
+| Dosya | Görevi |
+|---|---|
+| `server.py` | HTTP sunucusu ve tüm API uçları (her ucun üstünde `# API ...` açıklaması), veritabanı, belge yükleme, virüs/imza kontrolü, yedekleme |
+| `portal.py` | Firma, hakem, muhasebe ve onay yetkilisinin portal işlemleri |
+| `agent_auth.py` | Giriş, parola özetleme, roller, oturumlar |
+| `ai_client.py` | Gemini → Groq → Ollama yapay zekâ zinciri |
+| `eposta.py` | E-posta (SMTP) gönderimi |
+| `agent_islemler.py` | Belge paylaşımı, aylık form, portal CSV, revizyon e-postası |
+| `cikti.py`, `rapor.py` | Excel, PDF ve Word çıktıları; raporlar |
+| `rules.py` | Yapay zekânın kontrol maddeleri (kodu bilmeden düzenlenebilir) |
+| `dist/index.html` | Yönetim paneli; scriptler sırayla: `app` → `process` → `documents` → `agent` → `docview` → `demo` → `polish` → `rapor` → `shell` → `ekler` |
+| `dist/process.js` | Süreç motoru: 8 aşama, şartlar, süreler, hakem, tahsis, aylık kontrol, bitirme |
+| `dist/giris.html` | Giriş ekranı ve portal (rol araçları) |
+| `dist/kullanicilar.html` | Kullanıcılar ve yetkiler |
+| `dist/style.css`, `shell.css`, `renk.css` | Görünüm; `renk.css` renk teması (silinirse sade görünüme döner) |
+| `dist/logo.svg` | Logo ve tarayıcı sekmesi simgesi (8 parçalı halka = 8 aşama, onay işaretli A) |
 
 ## Sınırlar
-Yalnızca 127.0.0.1 üzerinde dinler; internete açmayın. Henüz yok (kurum yetkisi/kararı bekleyenler): çok faktörlü giriş, TLS, toplantı bağlantısı oluşturma, e-imza kriptografik doğrulaması, Argeportal entegrasyonu. E-posta yalnızca `AGENT_SMTP_*` tanımlıysa gönderilir. Ayrıntılı kabul kontrolü: `KONTROL-VE-KURULUM.md`.
+Yalnızca 127.0.0.1 üzerinde dinler; internete açmayın. Henüz yok (kurum yetkisi/kararı bekleyenler): çok faktörlü giriş, TLS, toplantı bağlantısı oluşturma, e-imza kriptografik doğrulaması, Argeportal entegrasyonu. E-posta, Yönetim → E-posta ayarları sayfasında hesap tanımlanınca gönderilir. Ayrıntılı kabul kontrolü: `KONTROL-VE-KURULUM.md`.

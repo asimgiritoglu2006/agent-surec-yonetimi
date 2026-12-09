@@ -50,6 +50,7 @@ def load_settings():
                 _cfg[p]['key'] = os.environ[env]
 
 
+# Ayarları dosyaya kaydeder.
 def _save():
     SETTINGS_FILE.parent.mkdir(parents=True, exist_ok=True)
     data = {p: {k: _cfg[p][k] for k in ('key', 'model', 'enabled')} for p in ORDER}
@@ -58,6 +59,7 @@ def _save():
     tmp.replace(SETTINGS_FILE)
 
 
+# Sağlayıcı adı, anahtar ve model biçimini doğrular.
 def validate_config(provider, key, model):
     if provider not in ORDER:
         raise ValueError('Geçersiz sağlayıcı.')
@@ -71,6 +73,7 @@ def validate_config(provider, key, model):
         raise ValueError('Bu bir Google anahtarı; Groq anahtarları gsk_ ile başlar.')
 
 
+# AI bağlantısı sayfasından gelen ayarı kaydeder.
 def set_config(provider, key=None, model=None, enabled=None, clear_key=False):
     with lock:
         c = dict(_cfg[provider]) if provider in _cfg else None
@@ -91,20 +94,24 @@ def set_config(provider, key=None, model=None, enabled=None, clear_key=False):
         _save()
 
 
+# Sağlayıcı kullanılabilir mi (anahtarı var mı / Ollama çalışıyor mu)?
 def ready(p):
     c = _cfg[p]
     return c['enabled'] and (c['key'] or not NEEDS_KEY[p]) and bool(c['model'])
 
 
+# Kullanılabilir sağlayıcıların sırası: Gemini → Groq → Ollama.
 def chain():
     with lock:
         return [p for p in ORDER if ready(p)]
 
 
+# Zincirin kısa kimliği (ekranda gösterilir).
 def chain_id():
     return '>'.join(chain())
 
 
+# Her sağlayıcının durumu (ayarlı, test edildi).
 def status():
     with lock:
         return {p: {'label': LABELS[p], 'model': _cfg[p]['model'], 'enabled': _cfg[p]['enabled'], 'has_key': bool(_cfg[p]['key']),
@@ -112,6 +119,7 @@ def status():
                     'link': KEY_LINKS[p]} for p in ORDER}
 
 
+# Zincirin okunabilir adı.
 def chain_label(cid=None):
     parts = (cid if cid is not None else chain_id()).split('>')
     return ' → '.join(LABELS[p] for p in parts if p in LABELS) or 'Yapay zekâ'
@@ -137,6 +145,7 @@ def _post(provider, url, payload, headers):
         raise ProviderError(f'{LABELS[provider]} geçerli JSON yanıtı döndürmedi.') from None
 
 
+# HTTP hatasını anlaşılır mesaja çevirir; kota/limit hatasında sıradakine geçilir.
 def _http_error(exc, provider):
     try:
         body = json.loads(exc.read(65536))
@@ -164,6 +173,7 @@ def _http_error(exc, provider):
     return ProviderError(f'{label}: istek tamamlanamadı (HTTP {exc.code}).')
 
 
+# Yapay zekâ cevabındaki JSON'u ayıklar.
 def _parse(text, provider):
     text = (text or '').strip()
     if text.startswith('```'):
@@ -228,6 +238,7 @@ def run(instructions, source, schema, attachment=None):
     raise ValueError('Hiçbir yapay zekâ sağlayıcısı yanıt veremedi. ' + ' | '.join(notes))
 
 
+# "Kaydet ve test et" düğmesi: sağlayıcıya kısa bir deneme isteği atar.
 def test_connection(provider):
     with lock:
         c = dict(_cfg[provider])
@@ -242,6 +253,7 @@ def test_connection(provider):
     return {'ok': True, 'message': f'{LABELS[provider]} bağlantısı ve {c["model"]} ile JSON üretimi doğrulandı.'}
 
 
+# Bilgisayardaki Ollama modellerinin listesi.
 def ollama_models():
     try:
         with urllib.request.urlopen(urllib.request.Request(f'{OLLAMA_URL}/api/tags', headers={'User-Agent': USER_AGENT}), timeout=3) as r:
