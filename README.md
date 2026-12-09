@@ -87,7 +87,6 @@ Visual Studio Code'da **Dosya → Klasör Aç** ile `Agent Projesi` klasörünü
 | `dist/giris.html` | Giriş ekranı ve portal (rol araçları) |
 | `dist/kullanicilar.html` | Kullanıcılar ve yetkiler |
 | `dist/style.css`, `shell.css`, `renk.css` | Görünüm; `renk.css` renk teması (silinirse sade görünüme döner) |
-| `dist/logo.svg` | Logo ve tarayıcı sekmesi simgesi (8 parçalı halka = 8 aşama, onay işaretli A) |
 
 ## Sınırlar
 Yalnızca 127.0.0.1 üzerinde dinler; internete açmayın. Henüz yok (kurum yetkisi/kararı bekleyenler): çok faktörlü giriş, TLS, toplantı bağlantısı oluşturma, e-imza kriptografik doğrulaması, Argeportal entegrasyonu. E-posta, Yönetim → E-posta ayarları sayfasında hesap tanımlanınca gönderilir. Ayrıntılı kabul kontrolü: `KONTROL-VE-KURULUM.md`.
