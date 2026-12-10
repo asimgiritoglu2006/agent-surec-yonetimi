@@ -156,6 +156,8 @@ if(r.decision==='Ret')return 'Reddedildi';
 const due=dueOf(r);if(isISO(due)&&today()>due)return 'Gecikmiş';
 if(r.stage<=2&&(openRev(r)>0||!r.docs.every(Boolean)))return 'Eksik belge';
 if(ready(r))return 'Onay bekliyor';
+// Komisyon kararı ya da destekli proje istisnası, portaldaki onay yetkilisini bekliyorsa
+if(r.stage===3&&((r.decision==='Kabul'&&needsApproval(r)&&!(r.approvals.decision&&r.approvals.decision.result==='Onaylandı'))||(r.exception.on&&r.exception.doc&&!r.exception.approver.trim())))return 'Yetkili onayı bekliyor';
 if(r.stage===3)return 'Hakem bekliyor';
 return 'İncelemede'}
 // Tüm başvuruların durumunu yeniden hesaplar.
